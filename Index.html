@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - Climate Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-body">
+  <div class="ambient-orb orb-one"></div>
+  <div class="ambient-orb orb-two"></div>
+  <button onclick="toggleTheme()" class="login-theme-btn">Theme</button>
+
+  <div id="toast-container"></div>
+
+  <main class="login-shell">
+    <section class="login-showcase reveal active">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 40px;">
+        <svg viewBox="0 0 100 100" style="width: 38px; height: 38px;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="logo-grad-mini-2" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#CAB8E1" />
+              <stop offset="100%" stop-color="#2463EB" />
+            </linearGradient>
+          </defs>
+          <path d="M20 85 L45 35 M30 65 L68 65 M80 85 L35 10" fill="none" stroke="url(#logo-grad-mini-2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <h2 class="aeronode-brand" style="margin:0; font-size: 2rem; font-weight: 700; letter-spacing: -0.03em;">AERONODE</h2>
+      </div>
+
+      <p class="eyebrow">Secure Access</p>
+      <h1>Sign in to manage your room's climate.</h1>
+      <p>
+        Automate your comfort, monitor live sensors, and optimize your energy costs from one simple dashboard.
+      </p>
+      <div class="login-highlights">
+        <div>
+          <span class="label">Real-time</span>
+          <strong>Live Sensor Data</strong>
+        </div>
+        <div>
+          <span class="label">Smart</span>
+          <strong>Auto-adjusting Climate</strong>
+        </div>
+        <div>
+          <span class="label">Efficient</span>
+          <strong>Energy Cost Limits</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card login-card reveal active">
+      <p class="eyebrow">Welcome Back</p>
+      <h2 class="login-title">Authentication</h2>
+      <p class="login-copy">Enter your details to access your dashboard.</p>
+
+      <div class="login-form-group">
+        <label class="label" for="u">Username</label>
+        <input type="text" id="u" placeholder="admin">
+      </div>
+
+      <div class="login-form-group login-form-group-spacious">
+        <label class="label" for="p">Password</label>
+        <input type="password" id="p" placeholder="1234" onkeydown="if(event.key === 'Enter') login()">
+      </div>
+
+      <button class="primary full-width" onclick="login()">Sign In</button>
+
+      <div class="login-hint">
+        <span>Sandbox Credentials</span>
+        <strong>admin / 1234</strong>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    if (localStorage.getItem("theme") === "light") {
+      document.body.setAttribute("data-theme", "light");
+    }
+
+    function toggleTheme() {
+      const newTheme = document.body.getAttribute("data-theme") === "light" ? "dark" : "light";
+      document.body.setAttribute("data-theme", newTheme);
+      localStorage.setItem("theme", newTheme);
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      const icon = type === "error" ? "!" : "i";
+      toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.classList.add("show"), 10);
+      setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 500);
+      }, 3000);
+    }
+
+    function login() {
+      const username = document.getElementById("u").value.trim();
+      const password = document.getElementById("p").value.trim();
+
+      if (username === "admin" && password === "1234") {
+        showToast("Authentication successful. Launching dashboard.", "success");
+        setTimeout(() => {
+          window.location = "dashboard.html";
+        }, 600);
+        return;
+      }
+
+      showToast("Authentication failed. Use the demo credentials shown on the card.", "error");
+    }
+  </script>
+</body>
+</html>

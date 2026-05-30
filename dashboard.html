@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Climate Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .fade-out { opacity: 0 !important; pointer-events: none; transition: opacity 0.8s ease; }
+    
+    .telemetry-table-wrapper {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--card-border-strong);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.15);
+      position: relative;
+      scroll-behavior: smooth;
+    }
+    
+    /* Custom Scrollbar */
+    .telemetry-table-wrapper::-webkit-scrollbar {
+      width: 8px;
+    }
+    .telemetry-table-wrapper::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 0 12px 12px 0;
+    }
+    .telemetry-table-wrapper::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #59d0ff 0%, #7c8cff 50%, #ff8f8f 100%);
+      border-radius: 8px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    .telemetry-table-wrapper::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #79e0ff 0%, #9cacff 50%, #ffafaf 100%);
+      background-clip: padding-box;
+    }
+    
+    /* Table Header Bar */
+    .telemetry-table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      margin-bottom: 10px;
+    }
+    .telemetry-table-header .label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    
+    /* Auto-Scroll Toggle */
+    .autoscroll-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border-strong);
+      background: rgba(89, 208, 255, 0.08);
+      color: #59d0ff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      user-select: none;
+    }
+    .autoscroll-btn:hover {
+      background: rgba(89, 208, 255, 0.16);
+      border-color: rgba(89, 208, 255, 0.35);
+    }
+    .autoscroll-btn.active {
+      background: rgba(89, 208, 255, 0.14);
+      border-color: rgba(89, 208, 255, 0.4);
+      color: #59d0ff;
+    }
+    .autoscroll-btn.inactive {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: var(--card-border);
+      color: var(--text-muted);
+    }
+    .autoscroll-btn svg {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.3s ease;
+    }
+    .autoscroll-btn.active svg {
+      animation: scrollPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(2px); }
+    }
+    
+    /* Table Styles */
+    .telemetry-table th {
+      position: sticky;
+      top: 0;
+      background: var(--card-bg-strong);
+      padding: 11px 16px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      border-bottom: 2px solid var(--card-border-strong);
+      z-index: 2;
+    }
+    .telemetry-table th::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 16px;
+      right: 16px;
+      height: 2px;
+      border-radius: 1px;
+    }
+    .telemetry-table th:nth-child(1)::after { background: #8aa0bb; }
+    .telemetry-table th:nth-child(2)::after { background: #ff8f8f; }
+    .telemetry-table th:nth-child(3)::after { background: #ffb459; }
+    .telemetry-table th:nth-child(4)::after { background: #7c8cff; }
+    .telemetry-table th:nth-child(5)::after { background: #59d0ff; }
+    
+    .telemetry-table td {
+      padding: 10px 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--card-border);
+      transition: background 0.2s ease;
+    }
+    /* Column-specific color coding */
+    .telemetry-table td:nth-child(1) { color: #8aa0bb; }
+    .telemetry-table td:nth-child(2) { color: #ff8f8f; }
+    .telemetry-table td:nth-child(3) { color: #ffb459; }
+    .telemetry-table td:nth-child(4) { color: #7c8cff; }
+    .telemetry-table td:nth-child(5) { color: #59d0ff; }
+    
+    .telemetry-table tbody tr {
+      transition: background 0.2s ease, opacity 0.4s ease;
+    }
+    .telemetry-table tbody tr:hover {
+      background: rgba(89, 208, 255, 0.06);
+    }
+    .telemetry-table tbody tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .telemetry-table tbody tr:nth-child(even):hover {
+      background: rgba(89, 208, 255, 0.06);
+    }
+    
+    /* New row entrance animation */
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translateY(-8px); background: rgba(89, 208, 255, 0.12); }
+      to { opacity: 1; transform: translateY(0); background: transparent; }
+    }
+    .telemetry-table tbody tr.new-row {
+      animation: rowSlideIn 0.5s ease forwards;
+    }
+    
+    /* Light theme overrides */
+    [data-theme="light"] .telemetry-table-wrapper {
+      background: rgba(0, 0, 0, 0.025);
+    }
+    [data-theme="light"] .telemetry-table-wrapper::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.04);
+    }
+    [data-theme="light"] .telemetry-table td:nth-child(1) { color: #5f738d; }
+    [data-theme="light"] .telemetry-table td:nth-child(2) { color: #d9584d; }
+    [data-theme="light"] .telemetry-table td:nth-child(3) { color: #c68930; }
+    [data-theme="light"] .telemetry-table td:nth-child(4) { color: #5a6ad4; }
+    [data-theme="light"] .telemetry-table td:nth-child(5) { color: #2e9ec5; }
+    [data-theme="light"] .telemetry-table tbody tr:hover {
+      background: rgba(89, 208, 255, 0.08);
+    }
+    [data-theme="light"] .telemetry-table tbody tr:nth-child(even) {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    [data-theme="light"] .autoscroll-btn {
+      background: rgba(36, 99, 235, 0.06);
+      color: #2463EB;
+      border-color: rgba(36, 99, 235, 0.2);
+    }
+    [data-theme="light"] .autoscroll-btn:hover {
+      background: rgba(36, 99, 235, 0.12);
+    }
+    [data-theme="light"] .autoscroll-btn.inactive {
+      background: rgba(0, 0, 0, 0.03);
+      color: #5f738d;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="dashboard-body">
+  <div id="login-splash" class="splash-overlay">
+    <div class="aeronode-logo-container">
+      <svg class="aeronode-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#CAB8E1" />
+            <stop offset="100%" stop-color="#2463EB" />
+          </linearGradient>
+        </defs>
+        <path class="logo-path" d="M20 85 L45 35 M30 65 L68 65 M80 85 L35 10" fill="none" stroke="url(#logo-grad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div class="aeronode-text">AERONODE</div>
+    </div>
+  </div>
+
+  <div id="page-transition" class="transition-overlay">
+    <div class="giant-fan">
+      <div class="giant-blade gb1"></div>
+      <div class="giant-blade gb2"></div>
+      <div class="giant-blade gb3"></div>
+      <div class="giant-hub"></div>
+    </div>
+  </div>
+
+  <div class="ambient-orb orb-one"></div>
+  <div class="ambient-orb orb-two"></div>
+  <div id="toast-container"></div>
+
+  <header class="topbar">
+    <div class="brand-block" style="display: flex; flex-direction: row; align-items: center; gap: 24px;">
+      <div style="display: flex; align-items: center; gap: 12px; border-right: 1px solid var(--border-color); padding-right: 24px;">
+        <svg viewBox="0 0 100 100" style="width: 28px; height: 28px;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="logo-grad-mini-1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#CAB8E1" />
+              <stop offset="100%" stop-color="#2463EB" />
+            </linearGradient>
+          </defs>
+          <path d="M20 85 L45 35 M30 65 L68 65 M80 85 L35 10" fill="none" stroke="url(#logo-grad-mini-1)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <h2 class="aeronode-brand" style="margin:0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em;">AERONODE</h2>
+      </div>
+      <div>
+        <p id="topbar-eyebrow" class="eyebrow" style="margin-bottom: 2px;">Aeronode System</p>
+        <h1 id="topbar-title" style="font-size: 1.1rem; margin: 0;">Smart Climate Hub</h1>
+      </div>
+    </div>
+    <nav class="navbar">
+      <a href="#overview" class="nav-link active">Overview</a>
+      <a href="#telemetry" class="nav-link">Telemetry</a>
+      <a href="#automations" class="nav-link">Automation</a>
+      <a href="#diagnostics" class="nav-link">System Health</a>
+    </nav>
+    <div class="topbar-actions">
+      <button class="ghost-btn" onclick="toggleTheme()">Theme</button>
+      <a class="ghost-btn" href="Index.html">Logout</a>
+    </div>
+  </header>
+
+  <div id="mini-status-bar" class="mini-status-bar">
+    <div class="mini-status-item">
+      <span class="label">Mode</span>
+      <strong id="mini-mode">Manual</strong>
+    </div>
+    <div class="mini-status-item">
+      <span class="label">Live Temp</span>
+      <strong id="mini-temp">--</strong>
+    </div>
+    <div class="mini-status-item">
+      <span class="label">Humidity</span>
+      <strong id="mini-hum">--</strong>
+    </div>
+    <div class="mini-status-item">
+      <span class="label">Output</span>
+      <strong id="mini-speed">0%</strong>
+    </div>
+    <button class="btn-blue" style="padding: 8px 20px; font-size: 0.82rem;" onclick="exportToCSV()">Export CSV</button>
+    <button class="btn-green" style="padding: 8px 20px; font-size: 0.82rem;" onclick="exportToPDF()">Export PDF</button>
+  </div>
+
+  <main class="page-shell">
+    <section id="overview" class="hero-section">
+      <!-- 3D SCROLLYTELLING HERO -->
+      <div id="scrolly-hero" class="scrolly-hero-container">
+        <div class="sticky-canvas-wrapper">
+          <canvas id="webgl-canvas"></canvas>
+          
+          <!-- UI Overlay that fades out on scroll -->
+          <div id="hero-title-overlay" class="hero-title-overlay">
+            <p class="eyebrow">Live Overview</p>
+            <h2>Monitor, automate, and control your room's climate seamlessly.</h2>
+            <div class="hero-actions" style="margin-top: 32px;">
+              <button class="btn-purple" onclick="analyzeTelemetry()">View Analytics</button>
+              <button class="btn-blue" onclick="exportToCSV()">Generate CSV Report</button>
+              <button class="btn-green" onclick="exportToPDF()">Export Summary</button>
+            </div>
+            <div class="scroll-indicator">
+              <span>Scroll to Disassemble Architecture</span>
+              <div class="scroll-arrow">↓</div>
+            </div>
+          </div>
+
+          <!-- Exploded View Floating Glass Cards (Hidden Initially) -->
+          <div id="label-grille" class="floating-label glass-panel" style="top: 22%; left: 10%;">
+            <p class="label">AERODYNAMIC GRILLE</p>
+            <strong>Laminar Flow Guide</strong>
+          </div>
+          <div id="label-blades" class="floating-label glass-panel" style="top: 30%; right: 10%;">
+            <p class="label">HIGH-TORQUE IMPELLER</p>
+            <strong>Live Output: <span id="3d-live-speed" class="success-text">0%</span></strong>
+          </div>
+          <div id="label-motor" class="floating-label glass-panel" style="top: 50%; left: 15%;">
+            <p class="label">BRUSHLESS MOTOR</p>
+            <strong>Acoustic Isolation Hub</strong>
+          </div>
+          <div id="label-esp32" class="floating-label glass-panel" style="bottom: 12%; left: 15%;">
+            <p class="label">ESP32 BASE CONTROL UNIT</p>
+            <strong>Processor Uplink: <span class="success-text">Active</span></strong>
+          </div>
+          <div id="label-housing" class="floating-label glass-panel" style="top: 65%; right: 10%;">
+            <p class="label">ACOUSTIC HOUSING</p>
+            <strong>Rear Duct</strong>
+          </div>
+        </div>
+      </div>
+
+
+
+      <div class="container overview-grid reveal">
+        <!-- Left Column: Stacked Side Cards -->
+        <div class="overview-column side-stack">
+          <!-- 1. Quick Profiles -->
+          <div class="command-card">
+            <div class="card-header">
+              <div>
+                <p class="label">Quick Profiles</p>
+                <h3 class="card-title">Operating Presets</h3>
+              </div>
+              <span id="active-preset" class="badge neutral">Custom</span>
+            </div>
+            <div class="preset-grid">
+              <button class="preset-btn" onclick="applyPreset('focus')">
+                <span>Focus</span>
+                <small>Balanced airflow for focused work</small>
+              </button>
+              <button class="preset-btn" onclick="applyPreset('boost')">
+                <span>Boost</span>
+                <small>Rapid cooling with higher output</small>
+              </button>
+              <button class="preset-btn" onclick="applyPreset('sleep')">
+                <span>Sleep</span>
+                <small>Quiet and low-energy comfort</small>
+              </button>
+              <button class="preset-btn" onclick="applyPreset('budget')">
+                <span>Budget</span>
+                <small>Low-cost profile focused on efficiency</small>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Intelligence Engine -->
+          <div class="command-card premium-command-center">
+            <div class="card-header">
+              <div>
+                <p class="label">&#127919; AI Insights</p>
+                <h3 class="card-title">AI Assistant</h3>
+              </div>
+              <span id="control-explain-badge" class="badge neutral">Awaiting signal</span>
+            </div>
+            <div class="command-center-grid">
+              <article class="command-center-item">
+                <span class="label">AI Reasoning</span>
+                <strong id="control-why">Awaiting telemetry to interpret hardware responses.</strong>
+              </article>
+              <article class="command-center-item">
+                <span class="label">Prediction Confidence</span>
+                <strong id="forecast-confidence">Evaluating...</strong>
+              </article>
+              <article class="command-center-item">
+                <span class="label">System Health</span>
+                <strong id="anomaly-status">None Detected</strong>
+              </article>
+              <article class="command-center-item">
+                <span class="label">Peak Efficiency Time</span>
+                <strong id="efficiency-window">Aggregating historical data</strong>
+              </article>
+            </div>
+          </div>
+
+          <!-- 3. Power and Cost Profile -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <p class="label">&#9889; AI Forecast & Actuals</p>
+                <h3 class="card-title">Energy & Cost</h3>
+              </div>
+              <span id="efficiency-badge" class="badge warning">ML Untrained</span>
+            </div>
+            <div class="split-metrics compact">
+              <div>
+                <p class="label">Forecast Power</p>
+                <p id="power" class="sub-value">-- W</p>
+              </div>
+              <div>
+                <p class="label">Actual Power</p>
+                <p id="actual-power" class="sub-value">0.0 W</p>
+              </div>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="split-metrics compact">
+              <div>
+                <p class="label">Forecast Monthly Cost</p>
+                <p id="projected-cost" class="sub-value danger-text">&#8377; 0.00</p>
+              </div>
+              <div>
+                <p class="label">Actual Monthly Cost</p>
+                <p id="actual-projected-cost" class="sub-value success-text">&#8377; 0.00</p>
+              </div>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="split-metrics compact">
+              <div>
+                <p class="label">Session Energy</p>
+                <p id="energy" class="sub-value">0.00 Wh</p>
+              </div>
+              <div>
+                <p class="label">Session Cost</p>
+                <p id="cost" class="sub-value success-text">&#8377; 0.00</p>
+              </div>
+            </div>
+            <div class="insight-callout">
+              <p class="label">Efficiency Guidance</p>
+              <p id="energy-summary">Operating inside an efficient range for the current session.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Main Fan Control -->
+        <div class="overview-column main-control">
+          <div class="card controller-card">
+            <div class="card-header">
+              <div>
+                <p class="label">&#127744; Fan Controls</p>
+                <h3 class="card-title">Speed & Power</h3>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button id="mute-btn" class="power-btn on" onclick="toggleMute()" aria-label="Toggle mute" style="background: linear-gradient(180deg, var(--brand-blue-strong), var(--brand-blue)); box-shadow: 0 10px 24px rgba(95, 199, 255, 0.25);">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="mute-icon">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                </button>
+                <button id="power-btn" class="power-btn on" onclick="togglePower()" aria-label="Toggle power">PWR</button>
+              </div>
+            </div>
+
+            <!-- Merged Room Conditions -->
+            <div class="split-metrics" style="margin-bottom: 4px;">
+              <div>
+                <p class="label">Temperature</p>
+                <p id="temp" class="value-text">-- &deg;C</p>
+              </div>
+              <div>
+                <p class="label">Humidity</p>
+                <p id="hum" class="value-text">-- %</p>
+              </div>
+            </div>
+            <div class="split-metrics compact" style="margin-bottom: 12px;">
+              <div>
+                <p class="label">Heat Index</p>
+                <p id="feels-like" class="sub-value danger-text">-- &deg;C</p>
+              </div>
+              <div>
+                <p class="label">30-Min Forecast</p>
+                <p id="forecast" class="sub-value muted-text">-- &deg;C</p>
+              </div>
+            </div>
+            <div class="metric-divider"></div>
+
+            <div class="fan-stage">
+              <div class="fan" id="fan">
+                <div class="blade b1"></div>
+                <div class="blade b2"></div>
+                <div class="blade b3"></div>
+              </div>
+              <div class="fan-ring"></div>
+            </div>
+
+            <div class="mode-switch">
+              <button id="mode-manual" onclick="setMode('manual')" class="mode-btn active">Manual</button>
+              <button id="mode-auto" onclick="setMode('auto')" class="mode-btn">Auto</button>
+              <button id="mode-eco" onclick="setMode('eco')" class="mode-btn">Eco</button>
+            </div>
+            <p id="mode-desc" class="mode-copy">Manual mode gives you full control over the fan speed.</p>
+
+            <div class="controller-readout">
+              <p id="status" class="text-success">MANUAL</p>
+              <p id="speed" class="value-text small">0%</p>
+            </div>
+
+            <div class="custom-slider-wrapper" style="--slider-fill: 0%;">
+              <div class="slider-track-bg"></div>
+              <div class="slider-track-fill"></div>
+              <input type="range" id="speed-slider" min="0" max="100" value="0" oninput="onSliderChange(this.value)">
+              <div class="mini-fan-thumb" id="mini-fan">
+                <div class="m-blade mb1"></div>
+                <div class="m-blade mb2"></div>
+                <div class="m-blade mb3"></div>
+                <div class="m-hub"></div>
+              </div>
+            </div>
+
+            <p class="label" style="margin-top: 24px; margin-bottom: 8px;">Target Temperature Override</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <p id="target-temp-display" class="value-text small" style="font-size: 1.2rem;">24 &deg;C</p>
+              <button class="btn-danger-mini" onclick="resetTempOverride()">Stop Override</button>
+            </div>
+            <div class="custom-slider-wrapper temp-slider-wrapper" style="--slider-fill: 50%;">
+              <div class="slider-track-bg"></div>
+              <div class="slider-track-fill" style="background: linear-gradient(90deg, #59d0ff, #ff8f8f);"></div>
+              <input type="range" id="temp-slider" min="15" max="50" value="24" step="0.5" oninput="onTempSliderChange(this.value)">
+              <div class="mini-fan-thumb" id="mini-temp-thumb" style="border-radius: 50%; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center;">
+                <div style="width: 8px; height: 8px; background: #10233a; border-radius: 50%;"></div>
+              </div>
+            </div>
+
+            <div class="controller-footer">
+              <div>
+                <p class="label">Control Source</p>
+                <p id="automation-state" class="footer-value">Rules armed</p>
+              </div>
+              <div>
+                <p class="label">Target Speed</p>
+                <p id="recommended-speed" class="footer-value">22%</p>
+              </div>
+            </div>
+
+            <div class="insight-callout compact-callout">
+              <p class="label">Current Action</p>
+              <p id="auto-reason">Gathering room data to optimize fan speed.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Status & Initialization Box -->
+      <div class="container reveal" style="margin-top: 24px; margin-bottom: 40px; position: relative; z-index: 2; width: min(1120px, 100%); padding-inline: 0;">
+        <div class="card status-wrapper-card" style="padding: 40px; border-radius: 28px; background: var(--bg-color-soft); box-shadow: var(--shadow-lg);">
+          <div class="card-header" style="margin-bottom: 32px;">
+            <div>
+              <p class="label">&#128640; Intelligence Hub</p>
+              <h2 class="card-title" style="font-size: 1.8rem; margin-top: 4px;">System Overview</h2>
+            </div>
+          </div>
+          
+          <div id="onboarding-banner" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap;">
+            <div>
+              <p class="label">Getting Started</p>
+              <h3 class="card-title" style="margin-bottom: 8px;">Set up your smart fan in under a minute.</h3>
+              <p class="hero-text" style="max-width: 60ch;">Connect your fan, set your comfort preferences, and press '?' at any time for keyboard shortcuts.</p>
+            </div>
+            <div class="onboarding-actions" style="margin-top: 16px;">
+              <button class="primary" onclick="dismissOnboarding()">Acknowledge</button>
+              <button class="ghost-btn" onclick="toggleShortcutModal(true)">System Macros</button>
+            </div>
+          </div>
+          
+          <div class="metric-divider" style="margin: 32px 0;"></div>
+          
+          <p class="label" style="margin-bottom: 16px; opacity: 0.8;">Live Operations Summary</p>
+          <div class="hero-status-grid">
+            <article class="status-tile pulse-tile">
+              <p class="label">&#128994; System Status</p>
+              <p id="system-health" class="tile-value">Nominal</p>
+              <span id="last-updated" class="tile-meta">Waiting for first sample</span>
+            </article>
+            <article class="status-tile">
+              <p class="label">&#127911; Active Mode</p>
+              <p id="hero-mode" class="tile-value">Manual</p>
+              <span id="mode-status-caption" class="tile-meta">Control profile</span>
+            </article>
+
+            <article class="status-tile">
+              <p class="label">&#128184; Budget Pressure</p>
+              <p id="budget-pressure" class="tile-value">Low</p>
+              <span id="budget-caption" class="tile-meta">No projection yet</span>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="telemetry">
+      <div class="section-heading reveal section-heading-tight">
+        <h2 class="section-title">Telemetry and Analytics</h2>
+      </div>
+      <div class="container telemetry-layout">
+        <div class="card wide reveal">
+          <div class="card-header">
+            <div>
+              <p class="label">&#128200; Live Data</p>
+              <h3 class="card-title">Environment Trends</h3>
+            </div>
+            <div class="header-actions">
+              <button onclick="exportToCSV()" class="btn-blue">Export CSV</button>
+              <button onclick="exportToPDF()" class="btn-green">Export PDF</button>
+            </div>
+          </div>
+          <div class="chart-controls-container reveal">
+            <p class="label" style="margin-bottom: 12px; font-size: 0.65rem;">Toggle Parameters</p>
+            <div class="chart-controls">
+              <button class="chart-toggle-btn active" data-index="0" onclick="toggleChartDataset(0)">
+                <span class="color-dot" style="background-color: #ff8f8f; color: #ff8f8f;"></span>
+                Temp (C)
+              </button>
+              <button class="chart-toggle-btn active" data-index="1" onclick="toggleChartDataset(1)">
+                <span class="color-dot" style="background-color: #7c8cff; color: #7c8cff;"></span>
+                Humidity (%)
+              </button>
+              <button class="chart-toggle-btn active" data-index="2" onclick="toggleChartDataset(2)">
+                <span class="color-dot" style="background-color: #59d0ff; color: #59d0ff;"></span>
+                Speed (%)
+              </button>
+              <button class="chart-toggle-btn active" data-index="3" onclick="toggleChartDataset(3)">
+                <span class="color-dot" style="background-color: #ffb459; color: #ffb459;"></span>
+                Target (C)
+              </button>
+            </div>
+          </div>
+          <div id="chart-loading" class="chart-loading-state">
+            <div class="loading-shimmer"></div>
+            <p>Preparing telemetry stream...</p>
+          </div>
+          <canvas id="chart" height="120"></canvas>
+          <div class="telemetry-table-header">
+            <p class="label">&#128202; Live Data Feed</p>
+            <button id="autoscroll-toggle" class="autoscroll-btn active" onclick="toggleAutoScroll()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+              Auto-Scroll
+            </button>
+          </div>
+          <div class="telemetry-table-wrapper" id="telemetry-table-wrapper">
+            <table class="telemetry-table" style="width: 100%; text-align: left; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Sensor Temp</th>
+                  <th>Override Temp</th>
+                  <th>Humidity</th>
+                  <th>Speed</th>
+                </tr>
+              </thead>
+              <tbody id="telemetry-table-body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card reveal panel-narrow command-center-card">
+          <div class="card-header">
+            <div>
+              <p class="label">Notifications</p>
+              <h3 class="card-title">Notification Center</h3>
+            </div>
+            <span id="alert-count" class="badge neutral">0 Active</span>
+          </div>
+          <div id="alerts-panel" class="stack-list empty-state">
+            <p>No active alerts. System is operating within target conditions.</p>
+          </div>
+        </div>
+
+        <div class="card wide reveal">
+          <div class="card-header">
+            <div>
+              <p class="label">&#128202; Reporting</p>
+              <h3 class="card-title">Daily and Weekly Analytics</h3>
+            </div>
+            <div class="report-toggle-group">
+              <button id="report-mode-daily" class="report-toggle active" onclick="setReportMode('daily')">Daily</button>
+              <button id="report-mode-weekly" class="report-toggle" onclick="setReportMode('weekly')">Weekly</button>
+            </div>
+          </div>
+          <div class="analytics-uniform-grid">
+            <article class="report-card">
+              <span class="label" id="runtime-label">Runtime Today</span>
+              <strong id="runtime-hours">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="avg-cost-label">Cost Today</span>
+              <strong id="avg-daily-cost">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="expensive-hour-label">Most Expensive Hour</span>
+              <strong id="expensive-hour">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="avg-temp-label">Average Temperature</span>
+              <strong id="avg-temp">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="peak-temp-label">Peak Temperature</span>
+              <strong id="max-temp">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="avg-speed-label">Average Speed</span>
+              <strong id="avg-speed">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="energy-label">Energy Today</span>
+              <strong id="energy-today">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label">Peak Humidity</span>
+              <strong id="peak-humidity">--</strong>
+            </article>
+            <article class="report-card">
+              <span class="label" id="sample-count-label">Samples Logged</span>
+              <strong id="sample-count">0</strong>
+            </article>
+            <article class="report-card">
+              <span class="label">Most Used Mode</span>
+              <strong id="most-used-mode">--</strong>
+            </article>
+          </div>
+        </div>
+
+        <div class="card wide reveal">
+          <div class="card-header">
+            <div>
+              <p class="label">Event Log</p>
+              <h3 class="card-title">Activity Timeline</h3>
+            </div>
+            <button onclick="clearLogs()" class="ghost-btn danger-ghost">Clear</button>
+          </div>
+          <div class="log-shell">
+            <ul id="logs" class="log-list"></ul>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="automations">
+      <div class="section-heading reveal section-heading-tight">
+        <h2 class="section-title">Automation and Cost Settings</h2>
+      </div>
+      <div class="container">
+        <div class="card wide reveal">
+          <div class="card-header">
+            <div>
+              <p class="label">Automation Rules</p>
+              <h3 class="card-title">Rule Configuration</h3>
+            </div>
+            <span class="badge neutral">Active in Auto and Eco</span>
+          </div>
+          <div class="rule-builder">
+            <span class="rule-keyword">IF</span>
+            <select id="rule-metric"><option value="temp">Temperature (&deg;C)</option><option value="hum">Humidity (%)</option></select>
+            <select id="rule-op"><option value=">">&gt;</option><option value="<">&lt;</option></select>
+            <input type="number" id="rule-val" placeholder="Threshold">
+            <span class="rule-keyword">THEN</span>
+            <input type="number" id="rule-speed" placeholder="Speed %" min="0" max="100">
+            <button class="primary" onclick="addRule()">Save Rule</button>
+          </div>
+          <ul id="rule-list" class="rule-list"></ul>
+        </div>
+
+        <div class="card reveal panel-narrow budget-card">
+          <div class="card-header">
+            <div>
+              <p class="label">Cost Control</p>
+              <h3 class="card-title">Cost Limits</h3>
+            </div>
+            <span class="badge success">Persistent</span>
+          </div>
+          <div class="financial-form" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="form-group">
+              <label class="label" for="rate" style="display: block; margin-bottom: 8px;">Electricity Rate (&#8377;/kWh)</label>
+              <input type="number" id="rate" placeholder="8.5">
+            </div>
+            <div class="form-group">
+              <label class="label" for="budget" style="display: block; margin-bottom: 8px;">Monthly Budget Limit (&#8377;)</label>
+              <input type="number" id="budget" placeholder="500">
+            </div>
+            <button onclick="saveFinancials()" class="primary full-width" style="margin-top: 8px;">Update Financials</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="diagnostics">
+      <div class="section-heading reveal section-heading-tight">
+        <h2 class="section-title">System Health</h2>
+      </div>
+      <div class="container">
+        <div class="card wide reveal">
+          <div class="card-header">
+            <div>
+              <p class="label">System Health</p>
+              <h3 class="card-title">Device and Network Status</h3>
+            </div>
+            <span id="health-badge" class="badge success">Healthy</span>
+          </div>
+          <div class="health-summary">
+            <div class="health-pill">
+              <span class="label">Data Source</span>
+              <strong id="data-source">Simulated fallback</strong>
+            </div>
+            <div class="health-pill">
+              <span class="label">Sensor Freshness</span>
+              <strong id="sensor-freshness">Awaiting sample</strong>
+            </div>
+            <div class="health-pill">
+              <span class="label">Connection Quality</span>
+              <strong id="connection-quality">Unknown</strong>
+            </div>
+          </div>
+          <div class="timeline-shell">
+            <div class="timeline-header">
+              <p class="label">&#128736;&#65039; Health Timeline</p>
+              <span id="timeline-status" class="badge neutral">Monitoring</span>
+            </div>
+            <ul id="health-timeline" class="health-timeline">
+              <li class="timeline-item">
+                <span class="timeline-dot"></span>
+                <div>
+                  <strong>Awaiting first health sample</strong>
+                  <p>Device health, freshness, and connectivity events will appear here.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="intelligence-shell">
+            <div class="timeline-header">
+              <p class="label">&#129504; Neural Intelligence Feed</p>
+              <span id="ml-status-badge" class="badge warning">Initializing</span>
+            </div>
+            <div id="ml-brain-feed" class="brain-feed-container">
+              <div class="brain-log-placeholder">
+                Neural network is waiting for telemetry stream...
+              </div>
+            </div>
+          </div>
+          <div class="diagnostics-grid">
+            <div class="diagnostic-item">
+              <div class="diagnostic-icon">MCU</div>
+              <p class="label">Microcontroller</p>
+              <p class="diagnostic-value">ESP32 DevKit V1</p>
+            </div>
+            <div class="diagnostic-item">
+              <div class="diagnostic-icon">UP</div>
+              <p class="label">System Uptime</p>
+              <p id="uptime" class="diagnostic-value">--</p>
+            </div>
+            <div class="diagnostic-item">
+              <div class="diagnostic-icon">WF</div>
+              <p class="label">Wi-Fi Signal</p>
+              <p id="wifi-signal" class="diagnostic-value">--</p>
+            </div>
+            <div class="diagnostic-item">
+              <div class="diagnostic-icon">RAM</div>
+              <p class="label">Available RAM</p>
+              <p id="ram" class="diagnostic-value">--</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="command-card premium-command-center reveal">
+          <div class="card-header">
+            <div>
+              <p class="label">&#128267; Device Connection</p>
+              <h3 class="card-title">Hardware Setup</h3>
+            </div>
+            <span id="api-mode-badge" class="badge warning">Sandbox Mode</span>
+          </div>
+          <div class="api-config-grid">
+            <label class="label" for="api-endpoint">Device IP Address</label>
+            <input type="text" id="api-endpoint" placeholder="http://192.168.1.45/status">
+            <div class="api-config-actions">
+              <button class="primary" onclick="saveApiEndpoint()">Bind Endpoint</button>
+              <button class="ghost-btn" onclick="testApiConnection()">Test Connection</button>
+            </div>
+          </div>
+          <div class="insight-callout compact-callout">
+            <p class="label">Uplink Status</p>
+            <p id="data-source-detail">Operating in local sandbox mode. Bind to a live ESP32 endpoint to inject actual sensor intelligence.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="shortcut-modal" class="shortcut-modal" aria-hidden="true">
+    <div class="shortcut-card">
+      <div class="card-header">
+        <div>
+          <p class="label">Keyboard Shortcuts</p>
+          <h3 class="card-title">Operator Quick Keys</h3>
+        </div>
+        <button class="ghost-btn" onclick="toggleShortcutModal(false)">Close</button>
+      </div>
+      <div class="shortcut-list">
+        <div><kbd>T</kbd><span>Toggle theme</span></div>
+        <div><kbd>A</kbd><span>Switch to Auto mode</span></div>
+        <div><kbd>M</kbd><span>Switch to Manual mode</span></div>
+        <div><kbd>E</kbd><span>Switch to Eco mode</span></div>
+        <div><kbd>G</kbd><span>Jump to telemetry</span></div>
+        <div><kbd>?</kbd><span>Open this shortcut sheet</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="three-scene.js"></script>
+  <script src="audio-engine.js"></script>
+  <script src="ml-engine.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
