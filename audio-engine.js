@@ -61,7 +61,15 @@ const AudioEngine = {
     this.initialized = true;
     console.log("AERONODE Audio Engine: Active (Airflow Mode)");
     
-    // --- 2. GLOBAL UI CLICK OVERLAY ---
+    // --- 2. GLOBAL UI CLICK & TOUCH OVERLAY (Mobile & Desktop) ---
+    const unlockAudio = () => {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener('touchstart', unlockAudio, { passive: true, once: true });
+    window.addEventListener('pointerdown', unlockAudio, { passive: true, once: true });
+
     document.body.addEventListener('click', (e) => {
       // Autoresume if browser paused audio
       if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -137,7 +145,8 @@ const AudioEngine = {
 };
 
 // Browsers restrict audio playing before a user interaction.
-// We silently mount it natively into the DOM on the very first click anywhere on the page.
-document.addEventListener('click', () => {
-    AudioEngine.init();
-}, { once: true });
+// We silently mount it natively into the DOM on the very first touch or click anywhere on the page.
+const triggerInit = () => { AudioEngine.init(); };
+['click', 'touchstart', 'pointerdown'].forEach(evt => {
+    document.addEventListener(evt, triggerInit, { once: true, passive: true });
+});

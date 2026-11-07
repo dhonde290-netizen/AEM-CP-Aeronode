@@ -7,18 +7,15 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- SCENE SETUP ---
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-    // Camera placed to look at the center
     camera.position.set(0, 0, 14);
 
     const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    if (typeof ScrollTrigger !== "undefined") {
+        ScrollTrigger.config({ ignoreMobileResize: true });
+    }
 
     // --- MATERIALS ---
     const matDarkMetal = new THREE.MeshStandardMaterial({ 
@@ -112,6 +109,47 @@ document.addEventListener("DOMContentLoaded", () => {
     // Initial slight rotation for aesthetics
     fanAssembly.rotation.x = 0.2;
     fanAssembly.rotation.y = -0.3;
+
+    // Device-adaptive responsive sizing & camera framing
+    function adjustSceneForDevice() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const aspect = width / height;
+
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        if (width < 768) {
+            // Mobile devices (portrait/narrow)
+            camera.position.set(0, 0, 22);
+            fanAssembly.position.set(0, -0.6, 0);
+            fanAssembly.scale.set(0.82, 0.82, 0.82);
+        } else if (width < 1024) {
+            // Tablet & small laptops
+            camera.position.set(0, 0, 17);
+            fanAssembly.position.set(1.0, 0, 0);
+            fanAssembly.scale.set(0.9, 0.9, 0.9);
+        } else {
+            // Desktop & widescreen
+            camera.position.set(0, 0, 14);
+            fanAssembly.position.set(2.5, 0, 0);
+            fanAssembly.scale.set(1, 1, 1);
+        }
+    }
+
+    adjustSceneForDevice();
+    window.addEventListener("resize", () => {
+        adjustSceneForDevice();
+        if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+    });
+    window.addEventListener("orientationchange", () => {
+        setTimeout(() => {
+            adjustSceneForDevice();
+            if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+        }, 200);
+    });
 
     scene.add(fanAssembly);
 

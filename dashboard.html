@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#06101b">
   <title>Climate Control Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,11 +17,16 @@
     .telemetry-table-wrapper {
       max-height: 310px;
       overflow-y: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       border: 1px solid var(--card-border-strong);
       border-radius: 12px;
       background: rgba(0, 0, 0, 0.15);
       position: relative;
       scroll-behavior: smooth;
+    }
+    .telemetry-table {
+      min-width: 480px;
     }
     
     /* Custom Scrollbar */
@@ -228,22 +236,28 @@
   <div id="toast-container"></div>
 
   <header class="topbar">
-    <div class="brand-block" style="display: flex; flex-direction: row; align-items: center; gap: 24px;">
-      <div style="display: flex; align-items: center; gap: 12px; border-right: 1px solid var(--border-color); padding-right: 24px;">
-        <svg viewBox="0 0 100 100" style="width: 28px; height: 28px;" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="logo-grad-mini-1" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#CAB8E1" />
-              <stop offset="100%" stop-color="#2463EB" />
-            </linearGradient>
-          </defs>
-          <path d="M20 85 L45 35 M30 65 L68 65 M80 85 L35 10" fill="none" stroke="url(#logo-grad-mini-1)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <h2 class="aeronode-brand" style="margin:0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em;">AERONODE</h2>
+    <div class="topbar-main-row">
+      <div class="brand-block">
+        <div class="brand-logo-wrap">
+          <svg viewBox="0 0 100 100" class="brand-icon" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="logo-grad-mini-1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#CAB8E1" />
+                <stop offset="100%" stop-color="#2463EB" />
+              </linearGradient>
+            </defs>
+            <path d="M20 85 L45 35 M30 65 L68 65 M80 85 L35 10" fill="none" stroke="url(#logo-grad-mini-1)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h2 class="aeronode-brand">AERONODE</h2>
+        </div>
+        <div class="brand-subtext">
+          <p id="topbar-eyebrow" class="eyebrow">Aeronode System</p>
+          <h1 id="topbar-title">Smart Climate Hub</h1>
+        </div>
       </div>
-      <div>
-        <p id="topbar-eyebrow" class="eyebrow" style="margin-bottom: 2px;">Aeronode System</p>
-        <h1 id="topbar-title" style="font-size: 1.1rem; margin: 0;">Smart Climate Hub</h1>
+      <div class="topbar-actions">
+        <button class="ghost-btn" onclick="toggleTheme()">Theme</button>
+        <a class="ghost-btn" href="index.html">Logout</a>
       </div>
     </div>
     <nav class="navbar">
@@ -252,10 +266,6 @@
       <a href="#automations" class="nav-link">Automation</a>
       <a href="#diagnostics" class="nav-link">System Health</a>
     </nav>
-    <div class="topbar-actions">
-      <button class="ghost-btn" onclick="toggleTheme()">Theme</button>
-      <a class="ghost-btn" href="Index.html">Logout</a>
-    </div>
   </header>
 
   <div id="mini-status-bar" class="mini-status-bar">
@@ -546,8 +556,8 @@
       </div>
 
       <!-- Unified Status & Initialization Box -->
-      <div class="container reveal" style="margin-top: 24px; margin-bottom: 40px; position: relative; z-index: 2; width: min(1120px, 100%); padding-inline: 0;">
-        <div class="card status-wrapper-card" style="padding: 40px; border-radius: 28px; background: var(--bg-color-soft); box-shadow: var(--shadow-lg);">
+      <div class="container reveal status-container-wrapper">
+        <div class="card status-wrapper-card">
           <div class="card-header" style="margin-bottom: 32px;">
             <div>
               <p class="label">&#128640; Intelligence Hub</p>

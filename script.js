@@ -1369,6 +1369,7 @@ function setupChart() {
     options: {
       responsive: true,
       maintainAspectRatio: true,
+      aspectRatio: window.innerWidth < 640 ? 1.4 : 2.4,
       interaction: { mode: "index", intersect: false },
       hover: { mode: "index", intersect: false },
       plugins: {
@@ -1872,7 +1873,14 @@ async function initialize() {
   });
 
   window.addEventListener("resize", () => {
-    // Thumb positions are now handled via CSS calc(), no JS recalculation needed on resize
+    // Dynamically adjust Chart.js aspect ratio on breakpoint crossing
+    if (chart) {
+      const newAspect = window.innerWidth < 640 ? 1.4 : 2.4;
+      if (chart.options.aspectRatio !== newAspect) {
+        chart.options.aspectRatio = newAspect;
+        chart.resize();
+      }
+    }
   });
 
   if (!auditLogs.length) {

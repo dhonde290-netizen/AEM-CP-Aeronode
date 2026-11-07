@@ -1,0 +1,9 @@
+# Dependencies & caches
+node_modules/
+__pycache__/
+*.pyc
+.vercel/
+
+# Logs & scratch
+*.log
+scratch/
