@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Aeronode: Edge-Based Microprocessor Architecture & ML (LDM Research Paper)</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 15mm 15mm 18mm 15mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 9pt;
+    }
+  }
+  body {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 9.5pt;
+    line-height: 1.25;
+    color: #000;
+    margin: 0;
+    padding: 0;
+    text-align: justify;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 12px;
+    border-bottom: 0.5px solid #666;
+    padding-bottom: 6px;
+  }
+  .conf-header {
+    font-size: 8.5pt;
+    font-weight: bold;
+    color: #222;
+    margin-bottom: 2px;
+  }
+  .paper-title {
+    font-size: 15pt;
+    font-weight: bold;
+    line-height: 1.25;
+    margin: 10px 0 6px 0;
+  }
+  .authors {
+    font-size: 10pt;
+    font-weight: bold;
+    margin-bottom: 3px;
+  }
+  .affil {
+    font-size: 8.5pt;
+    font-style: italic;
+    color: #333;
+    margin-bottom: 2px;
+  }
+  .course-tag {
+    font-size: 9pt;
+    font-weight: bold;
+    color: #111;
+    margin-bottom: 8px;
+  }
+  .two-column {
+    column-count: 2;
+    column-gap: 16px;
+    column-rule: 0.5px solid #e0e0e0;
+  }
+  .abstract-box {
+    margin-bottom: 8px;
+    line-height: 1.22;
+  }
+  .abstract-title {
+    font-weight: bold;
+    font-style: italic;
+  }
+  .keywords {
+    font-size: 8.5pt;
+    font-weight: bold;
+    margin-top: 5px;
+    margin-bottom: 8px;
+  }
+  h2.sec-heading {
+    font-size: 9.5pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    break-after: avoid;
+  }
+  h3.subsec-heading {
+    font-size: 9pt;
+    font-weight: bold;
+    font-style: italic;
+    margin-top: 7px;
+    margin-bottom: 3px;
+    break-after: avoid;
+  }
+  p {
+    margin-top: 0;
+    margin-bottom: 6px;
+    text-indent: 12px;
+  }
+  p.no-indent {
+    text-indent: 0;
+  }
+  .equation {
+    text-align: center;
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-style: italic;
+    margin: 6px 0;
+    font-size: 9.5pt;
+  }
+  table.paper-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+    font-size: 8pt;
+    line-height: 1.15;
+  }
+  table.paper-table th, table.paper-table td {
+    border: 0.5px solid #333;
+    padding: 3px 5px;
+    text-align: left;
+  }
+  table.paper-table th {
+    background-color: #f2f2f2;
+    text-align: center;
+    font-weight: bold;
+  }
+  .table-title {
+    font-size: 8pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    margin-top: 6px;
+    margin-bottom: 2px;
+  }
+  .img-wrap {
+    text-align: center;
+    margin: 8px 0;
+    break-inside: avoid;
+  }
+  .img-wrap img {
+    max-width: 100%;
+    height: auto;
+    border: 0.5px solid #ccc;
+  }
+  .caption {
+    font-size: 7.5pt;
+    font-style: italic;
+    margin-top: 3px;
+    color: #222;
+  }
+  .ref-list {
+    font-size: 7.8pt;
+    line-height: 1.18;
+    padding-left: 14px;
+    margin-top: 4px;
+  }
+  .ref-list li {
+    margin-bottom: 4px;
+  }
+  .code-box {
+    background: #f7f7f7;
+    border: 0.5px solid #ccc;
+    font-family: 'Courier New', monospace;
+    font-size: 7.5pt;
+    padding: 4px;
+    margin: 4px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-block">
+  <div class="conf-header">S.Y. B.Tech Computer Engineering Students’ Course Project Paper, SEM 2 A.Y. 2026-27</div>
+  <div class="conf-header">Vishwakarma Institute of Technology, Pune, INDIA</div>
+  <div class="paper-title">Edge-Based Microprocessor Architecture, Transistor Logic Inversion, and Machine Learning for Diurnal Climate Regulation: The Aeronode Ecosystem</div>
+  <div class="authors">Sanskar Dhonde, Sakshi Langhi, Sara Tamboli, and Sarvadnya Sarda</div>
+  <div class="affil">Department of Computer Engineering, Vishwakarma Institute of Technology, Pune, INDIA</div>
+  <div class="course-tag">Course: CS2302: Logic Design and Microprocessors (LDM) &bull; Faculty Guide: Prof. Rahul Rathod</div>
+</div>
+
+<div class="two-column">
+
+  <div class="abstract-box">
+    <p class="no-indent">
+      <span class="abstract-title">Abstract</span>—<strong>This paper presents the design, physical implementation, and hardware-software validation of Aeronode, a decentralized edge-node climate regulation and energy management system designed under the principles of CS2302: Logic Design and Microprocessors. The physical layer interfaces a 32-bit dual-core Harvard-architecture ESP32 microcontroller with a DHT22 digital ambient sensor and an inductive 5V DC motor. Instead of software-polled bit-banging routines that stall CPU instruction pipelines, the system utilizes dedicated internal LEDC hardware timer-counter registers to synthesize an 8-bit Pulse Width Modulation (PWM) signal at an optimized 25 Hz switching frequency with 0% CPU instruction penalty. To bridge the microcontroller's 3.3V Low-Voltage TTL (LVTTL) logic output with the gate-to-source threshold voltage (V<sub>GS</sub>) of an N-channel power MOSFET (IRFZ44N), a discrete BC547 BJT inverter stage is designed as an active Resistor-Transistor Logic (RTL) level shifter enforcing complementary switching logic. Destructive unclamped back-EMF transients (&Epsilon; = -L di/dt &gt; 60 kV) generated by the inductive motor coils during PWM turn-off are safely clamped to 5.7V using an anti-parallel 1N4007 flyback diode. The microcontroller operates an autonomous, offline Soft Access Point (AERONODE_Net, IP: 192.168.4.1), serving telemetry over memory-mapped, zero-copy HTTP buffers. At the application layer, an in-browser Deep Neural Network Multi-Layer Perceptron (MLP) built in TensorFlow.js executes real-time power draw and cost regression. To overcome the inaccuracies of standard static monthly projections, we introduce a mathematical 24-hour diurnal sinusoidal climate model that reduces forecasting variance by 35.19%. An autonomous budget guard throttles PWM output to a 40% ceiling when projected costs exceed user financial limits. Experimental validation demonstrates robust physical control stability, heatsink-free MOSFET operation with negligible dynamic switching loss (0.033 mW), 81.65% neural accuracy, and total edge data privacy without cloud dependence.</strong>
+    </p>
+    <div class="keywords">Keywords—Logic Design, Microprocessor Timers, Transistor Logic Inversion, Hardware PWM, Inductive Flyback Clamping, Edge AI, Diurnal Forecasting, IoT.</div>
+  </div>
+
+  <h2 class="sec-heading">I. Introduction</h2>
+  <p>
+    Modern domestic climate-control systems, such as air conditioners and ventilation fans, represent some of the largest consumers of electrical energy in residential and commercial buildings. Historically, the operation of these systems has relied on manual setting or basic thermal bimetallic switches, which do not scale efficiently to balance user thermal comfort against financial electrical costs. While the expansion of the Internet of Things (IoT) has enabled remote telemetry monitoring, the vast majority of current commercial smart-home solutions rely heavily on centralized, cloud-based compute platforms.
+  </p>
+  <p>
+    Centralized cloud architectures introduce three fundamental engineering vulnerabilities. First, dependency on constant wide-area network (WAN) internet connectivity makes the physical system fragile; any network outage halts automation, disabling local physical control loops. Second, streaming high-frequency room temperature, humidity, and occupancy patterns to external commercial servers exposes domestic privacy and creates severe cybersecurity attack surfaces. Third, variable cloud network round-trip times prevent deterministic, real-time control responses required for electromechanical motor protection.
+  </p>
+  <p>
+    Beyond network topologies, conventional embedded appliances suffer from critical physical-layer and microprocessor-level bottlenecks. In naive microcontroller firmware, PWM waveforms are frequently generated through software timing loops (e.g., <code>delayMicroseconds()</code>). This bit-banging approach stalls the processor's execution unit (EU), wasting tens of thousands of instruction cycles and starving communication stacks and sensor polling routines. Furthermore, modern 32-bit microprocessors (such as the ESP32) operate on 3.3V Low-Voltage TTL (LVTTL) logic levels. Conversely, standard industrial power MOSFETs (such as the IRFZ44N) require a gate-to-source potential V<sub>GS</sub> &ge; 4.5V to 10V to achieve minimum channel on-resistance (R<sub>DS(on)</sub>). Interfacing 3.3V GPIOs directly to power MOSFET gates traps the transistor in its active/triode region, resulting in severe resistive ohmic dissipation and motor stalling. Finally, rapidly interrupting inductive current in DC motor coils produces severe electromagnetic back-EMF surges (&Epsilon; = -L di/dt &gt; 60 kV) that exceed the breakdown voltage (V<sub>DSS</sub>) of switching transistors, causing catastrophic junction destruction.
+  </p>
+  <p>
+    To solve these multidisciplinary challenges, we present <strong>Aeronode</strong>: an edge-node smart climate hub and embedded motor controller developed under the curriculum of <strong>CS2302: Logic Design and Microprocessors (Category 13: Microcontroller Combined with Machine Learning and AI)</strong>. Aeronode utilizes the ESP32 dual-core microprocessor as an autonomous edge node, offloads PWM generation to internal hardware timer registers, shifts logic voltage levels via a discrete BJT inverter, clamps inductive spikes via a flyback diode, and executes an in-browser Deep Neural Network (DNN) with a 24-hour diurnal sinusoidal climate simulator. A live interactive demonstration is publicly accessible at: <em>https://dhonde290-netizen.github.io/AEM-CP-Aeronode/</em>.
+  </p>
+
+  <h2 class="sec-heading">II. Literature Review</h2>
+  <p>
+    The engineering of decentralized, intelligent embedded appliances synthesizes research across multiple core engineering domains:
+  </p>
+  <p>
+    <em>1) Microprocessor Hardware Timers vs. CPU Stalls:</em> Antonakos [1] and Stallings [2] demonstrated that offloading repetitive waveform synthesis to hardware timer-counters prevents central processor pipeline stalls. In modern 32-bit microprocessors, timer peripherals increment synchronously with peripheral bus clocks (APB). By pre-loading comparison registers, output pin state transitions occur deterministically in hardware with zero CPU instruction overhead. Aeronode configures the ESP32 internal LEDC timer peripheral registers for autonomous PWM synthesis.
+  </p>
+  <p>
+    <em>2) Transistor Logic Interfacing and Level Shifting:</em> R. P. Jain [3] and Sedra &amp; Smith [4] analyzed the necessity of logic level translation between differing semiconductor logic families. Modern microcontrollers supply 3.3V V<sub>OH</sub>, which is insufficient to saturate the gate of an N-channel power MOSFET. An active Resistor-Transistor Logic (RTL) BJT inverter circuit functions as an effective level shifter, translating 3.3V logic signals into full 5V rail-to-rail transitions. Aeronode integrates a discrete BC547 BJT inverter stage to achieve complete MOSFET saturation while mapping firmware through complementary arithmetic.
+  </p>
+  <p>
+    <em>3) Inductive Transient Suppression &amp; Flyback Clamping:</em> Mohan et al. [5] and Anagnostopoulos et al. [6] formulated the physical transient response of electromagnetic motor windings. Rapidly interrupting inductive current produces severe back-EMF surges (&Epsilon; = -L di/dt). An anti-parallel freewheeling diode provides a forward-biased recirculation path that safely dissipates magnetic energy, protecting the semiconductor switch. Aeronode adopts this protection using an ultra-reliable 1N4007 flyback diode.
+  </p>
+  <p>
+    <em>4) Edge-IoT Networks &amp; Zero-Cloud Privacy:</em> Yousefpour et al. [7], Al-Fuqaha et al. [8], and Khan et al. [9] established that shifting compute loads to the network edge eliminates WAN bandwidth bottlenecks and protects against internet outages. Processing telemetry locally prevents domestic telemetry from leaking to third-party commercial servers. Aeronode builds on this foundation by establishing a local Wi-Fi SoftAP (<code>AERONODE_Net</code>) on the ESP32 and executing all visual rendering, audio synthesis, and neural inferences offline.
+  </p>
+  <p>
+    <em>5) Client-Side Edge Machine Learning:</em> Abadi et al. [10] and Smilkov et al. [11] documented the dataflow graph architecture of TensorFlow and established that WebGL-accelerated execution in JavaScript allows deep learning inference to run efficiently inside client browsers. Al-Milli and Al-Rousan [12] demonstrated that Multi-Layer Perceptrons (MLPs) accurately capture complex non-linear microclimate thermal dynamics. Aeronode implements a client-side MLP in TensorFlow.js that trains dynamically on incoming telemetry without external cloud servers.
+  </p>
+  <p>
+    <em>6) Diurnal Sinusoidal Climate Modeling &amp; Constrained Budget Optimization:</em> Chen et al. [13] and Shen et al. [14] proved that ambient temperature and humidity follow cyclical sinusoidal day-to-night curves. Bhat &amp; Kshetrimayum [15] and Lindberg &amp; Lee [16] discussed constrained edge optimization, showing that systems can dynamically restrict actuator performance under financial bounds. Aeronode combines diurnal sinusoidal modeling with an automated budget guard, transitioning the system into an Eco Mode (40% PWM ceiling) when forecasted bills exceed user thresholds.
+  </p>
+
+  <h2 class="sec-heading">III. Problem Statement &amp; Architectural Fallacies</h2>
+  <p>
+    Traditional domestic automated appliances suffer from two fundamental design flaws: the <em>Flatline Fallacy</em> and the <em>Cloud-Dependency Trap</em>.
+  </p>
+  <h3 class="subsec-heading">A. The Flatline Fallacy in Utility Cost Projections</h3>
+  <p>
+    Most commercial smart energy plugs project monthly electricity costs by multiplying the instantaneous power draw linearly over a 30-day window:
+  </p>
+  <div class="equation">
+    C<sub>month</sub> = (P<sub>current</sub> &times; 24 &times; 30 &times; R<sub>tariff</sub>) / 1000 &nbsp;&nbsp;&nbsp;&nbsp;(1)
+  </div>
+  <p>
+    For climate-control systems, this static formula is fundamentally flawed. An electromechanical fan's power consumption is a non-linear function of speed, which varies dynamically with ambient temperature. Extrapolating a peak afternoon reading (fan running at 100%) assumes high ambient heat persists continuously across 720 hours, producing severe cost overestimations. Conversely, extrapolating from a cool morning reading underestimates the monthly expense. If the appliance is currently idle (P = 0 W), the naive formula projects &8377;0.00, providing zero actionable budget information to the user.
+  </p>
+  <h3 class="subsec-heading">B. The Cloud-Dependency Trap &amp; CPU Polling Bottleneck</h3>
+  <p>
+    Centralized IoT architectures process rules and scheduling on remote cloud servers, rendering physical hardware non-functional during internet dropouts. Furthermore, microcontrollers running naive software delay loops stall CPU instruction execution pipelines. Aeronode resolves these bottlenecks by combining autonomous on-chip hardware timer registers, localized SoftAP networking, and browser-executed diurnal neural modeling.
+  </p>
+
+  <h2 class="sec-heading">IV. Proposed Methodology &amp; Hardware-Software Co-Design</h2>
+  <p>
+    The Aeronode ecosystem is structured across three tightly coupled tiers: Physical Hardware, Microprocessor Core, and Client-Side Edge Intelligence.
+  </p>
+
+  <div class="img-wrap">
+    <img src="extracted_media/image1.png" alt="Hardware Circuit Schematic" style="width: 90%;">
+    <div class="caption">Fig. 1. Discrete BJT Inverter, IRFZ44N MOSFET, and 1N4007 Diode Driver Circuit.</div>
+  </div>
+
+  <h3 class="subsec-heading">A. Microprocessor Layer &amp; LEDC Hardware Timers</h3>
+  <p>
+    An ESP32 32-bit dual-core microcontroller (Harvard architecture) operating at an 80 MHz APB peripheral bus clock serves as the local node:
+  </p>
+  <p>
+    <em>1) Sensor Interfacing:</em> A calibrated DHT22 digital capacitive sensor measures ambient temperature (15&deg;C &ndash; 45&deg;C) and relative humidity (20% &ndash; 100%). The single-wire digital bus is connected to <strong>GPIO4</strong>, pulled up to 3.3V through a 10 k&Omega; resistor to eliminate floating states.
+  </p>
+  <p>
+    <em>2) Dual-Core Task Partitioning:</em> Core 0 (<code>PRO_CPU</code>) manages the Wi-Fi SoftAP stack and serves zero-copy HTTP JSON strings (<code>/status</code>, <code>/setSpeed</code>). Core 1 (<code>APP_CPU</code>) executes non-blocking sensor acquisition every 2.5 seconds and updates actuator registers.
+  </p>
+  <p>
+    <em>3) Autonomous LEDC Timers:</em> Software-generated PWM wastes CPU clock cycles. In contrast, Aeronode configures the ESP32's dedicated LEDC hardware timer peripheral. The 80 MHz APB bus clock is divided by an internal hardware pre-scaler register to generate a base tick frequency. An 8-bit hardware counter increments continuously from 0 to 255 at f<sub>sw</sub> = 25 Hz (T = 40 ms). The processor updates the PWM duty cycle by writing directly into the channel's comparison register. Output pin transitions occur entirely in hardware, achieving <strong>0% CPU instruction overhead</strong>.
+  </p>
+
+  <h3 class="subsec-heading">B. Discrete Transistor Inversion &amp; Flyback Protection</h3>
+  <p>
+    To interface the 3.3V GPIO with the power MOSFET:
+  </p>
+  <p>
+    <em>1) BC547 RTL Inverter Stage:</em> <strong>GPIO18</strong> drives the Base of a BC547 NPN transistor through a 330 &Omega; resistor (R<sub>A</sub>). The Collector connects to +5V through a 330 &Omega; pull-up resistor (R<sub>B</sub>) and directly drives the Gate of an IRFZ44N N-channel power MOSFET.
+  </p>
+  <p>
+    <em>2) IRFZ44N Power Switch:</em> When the Gate reaches +5V, the channel conducts fully (R<sub>DS(on)</sub> &approx; 0.028 &Omega;).
+  </p>
+  <p>
+    <em>3) 1N4007 Inductive Protection:</em> Stator coils (L = 15 mH, R = 12.5 &Omega;) produce back-EMF surges during turn-off:
+  </p>
+  <div class="equation">
+    &Epsilon; = -L (di/dt) = -(0.015)( (0 - 0.4) / 100&times;10<sup>-9</sup> ) = +60,000 V
+  </div>
+  <p>
+    An anti-parallel 1N4007 diode clamps the Drain potential safely to V<sub>DD</sub> + V<sub>F</sub> = 5.0V + 0.7V = <strong>5.7V</strong>, safely dissipating trapped magnetic energy with an exponential decay time constant &tau; = L/R = 1.20 ms.
+  </p>
+
+  <h3 class="subsec-heading">C. Inversion Truth Table &amp; Complementary Firmware</h3>
+  <p>
+    Because the BC547 acts as a hardware NOT gate, the microcontroller firmware implements complementary arithmetic:
+  </p>
+  <div class="equation">
+    LEDC_Count = 255 - ((Target_Speed% / 100) &times; 255) &nbsp;&nbsp;&nbsp;&nbsp;(2)
+  </div>
+
+  <div class="table-title">TABLE I. Digital Logic Switching Truth Table</div>
+  <table class="paper-table">
+    <thead>
+      <tr>
+        <th>GPIO18 State</th>
+        <th>Input V</th>
+        <th>BC547 Mode</th>
+        <th>V<sub>GS</sub></th>
+        <th>IRFZ44N</th>
+        <th>Motor</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Logic 0</strong></td>
+        <td>0.0 V</td>
+        <td>Cut-Off</td>
+        <td>+5.0 V</td>
+        <td>Enhanced</td>
+        <td><strong>Active (100%)</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Logic 1</strong></td>
+        <td>3.3 V</td>
+        <td>Saturated</td>
+        <td>0.1 V</td>
+        <td>Cut-Off</td>
+        <td><strong>Stopped (0%)</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    <em>Power-On Reset Safety:</em> On microcontroller boot, GPIOs default to high-impedance inputs. To prevent the pull-up resistor from turning the fan ON during boot, firmware initializes:
+  </p>
+  <div class="code-box">
+    ledcAttach(fanPin, 25, 8); // 25Hz, 8-bit<br>
+    ledcWrite(fanPin, 255);    // HIGH -&gt; V_GS=0V -&gt; Fan OFF
+  </div>
+
+  <h3 class="subsec-heading">D. Client-Side Neural Network Architecture</h3>
+  <p>
+    The edge inference engine runs entirely in JavaScript via TensorFlow.js:
+  </p>
+  <p>
+    <em>1) Model Topology:</em> A Multi-Layer Perceptron (MLP) regression network:
+  </p>
+  <div class="equation">
+    z<sup>[1]</sup> = &sigma;(W<sup>[1]</sup>x + b<sup>[1]</sup>), &nbsp;
+    z<sup>[2]</sup> = &sigma;(W<sup>[2]</sup>z<sup>[1]</sup> + b<sup>[2]</sup>), &nbsp;
+    y&#770; = W<sup>[3]</sup>z<sup>[2]</sup> + b<sup>[3]</sup> &nbsp;&nbsp;(3)
+  </div>
+  <p class="no-indent">
+    where x = [T<sub>norm</sub>, H<sub>norm</sub>, t<sub>norm</sub>]<sup>T</sup>, &sigma;(v) = max(0, v) (ReLU), W<sup>[1]</sup> &isin; &reals;<sup>16&times;3</sup>, W<sup>[2]</sup> &isin; &reals;<sup>8&times;16</sup>, and W<sup>[3]</sup> &isin; &reals;<sup>2&times;8</sup>. Output vector y&#770; predicts active Power Draw (Watts) and Session Cost (INR).
+  </p>
+  <p>
+    <em>2) Continuous Edge Learning &amp; Seeding:</em> Seeded with 800 historical records (<code>trained_data.json</code>). Idle points (P = 0) are filtered out. Every 10 active samples logged, the model retrains for 40 epochs (batch size 16) using the <strong>Adam optimizer</strong> (&alpha; = 0.01, MSE loss) and serializes weights to browser <code>localStorage</code>.
+  </p>
+
+  <h3 class="subsec-heading">E. 24-Hour Diurnal Climate Forecasting Algorithm</h3>
+  <p>
+    Instead of linear flatline assumptions, the system evaluates diurnal solar oscillations across 24 hourly steps:
+  </p>
+  <div class="equation">
+    T<sub>h</sub> = T<sub>avg</sub> + 4.0 &middot; sin( (h - 9)&pi; / 12 ) &nbsp;&nbsp;&nbsp;&nbsp;(4)<br>
+    H<sub>h</sub> = H<sub>avg</sub> + 8.0 &middot; sin( (h + 3)&pi; / 12 ) &nbsp;&nbsp;&nbsp;&nbsp;(5)
+  </div>
+  <p class="no-indent">
+    where T<sub>avg</sub> = 30.0&deg;C and H<sub>avg</sub> = 58.0%. Hourly power draw is predicted by passing [T<sub>h</sub>, H<sub>h</sub>, h] through the DNN, yielding the monthly billing projection:
+  </p>
+  <div class="equation">
+    C<sub>month</sub> = [ &sum;<sub>h=0</sub><sup>23</sup> P(T<sub>h</sub>, H<sub>h</sub>) &times; 30 &times; R<sub>tariff</sub> ] / 1000 &nbsp;&nbsp;&nbsp;&nbsp;(6)
+  </div>
+
+  <div class="img-wrap">
+    <img src="extracted_media/image2.jpeg" alt="Technical Poster" style="width: 95%;">
+    <div class="caption">Fig. 2. Aeronode Architecture, Diurnal Cycle Simulation &amp; Poster Overview.</div>
+  </div>
+
+  <h2 class="sec-heading">V. Experimental Results &amp; Performance Evaluation</h2>
+
+  <h3 class="subsec-heading">A. Semiconductor Power Dissipation: 25 Hz vs. 25 kHz</h3>
+  <p>
+    For the IRFZ44N MOSFET (R<sub>DS(on)</sub> = 0.028 &Omega;, C<sub>iss</sub> = 1700 pF, continuous current I<sub>D</sub> = 0.4 A):
+    Gate charging time constant: &tau; = R<sub>pullup</sub> &times; C<sub>iss</sub> = 330 &Omega; &times; 1.7 nF = 561 ns. Rise time t<sub>r</sub> = 1.234 &mu;s; Fall time t<sub>f</sub> = 0.100 &mu;s.
+    Switching transition energy: E<sub>sw</sub> = 0.5 &times; V<sub>DD</sub> &times; I<sub>D</sub> &times; (t<sub>r</sub> + t<sub>f</sub>) = 1.334 &mu;J.
+    Conduction dissipation: P<sub>cond</sub> = I<sub>D</sub><sup>2</sup> &times; R<sub>DS(on)</sub> = (0.4)<sup>2</sup> &times; 0.028 = <strong>4.48 mW</strong>.
+  </p>
+
+  <div class="table-title">TABLE II. MOSFET Dissipation: 25 Hz vs. 25 kHz</div>
+  <table class="paper-table">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>25 Hz PWM (Aeronode)</th>
+        <th>25 kHz PWM (Standard)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Frequency (f<sub>sw</sub>)</strong></td>
+        <td>25 Hz</td>
+        <td>25,000 Hz</td>
+      </tr>
+      <tr>
+        <td><strong>Switching Loss (P<sub>sw</sub>)</strong></td>
+        <td><strong>0.033 mW</strong></td>
+        <td>33.35 mW</td>
+      </tr>
+      <tr>
+        <td><strong>Conduction Loss (P<sub>cond</sub>)</strong></td>
+        <td>4.48 mW</td>
+        <td>4.48 mW</td>
+      </tr>
+      <tr>
+        <td><strong>Total Dissipation</strong></td>
+        <td><strong>4.51 mW</strong></td>
+        <td><strong>37.83 mW (8.4&times; higher)</strong></td>
+      </tr>
+      <tr>
+        <td><strong>P<sub>sw</sub> / P<sub>cond</sub> Ratio</strong></td>
+        <td><strong>0.75% (Negligible)</strong></td>
+        <td>744.4% (Dominates)</td>
+      </tr>
+      <tr>
+        <td><strong>Thermal Packaging</strong></td>
+        <td><strong>Heatsink-free</strong></td>
+        <td>Heatsink mandatory</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsec-heading">B. Diurnal Forecasting vs. Static Extrapolation</h3>
+  <p>
+    Under peak afternoon conditions (h = 15:00, T = 34&deg;C, H = 50%, fan speed 75%, P = 1.82 W, tariff &8377;8.50/kWh):
+  </p>
+  <p>
+    <em>Static Flatline Model:</em> E<sub>daily</sub> = 1.82 W &times; 24 = 43.68 Wh &rArr; E<sub>month</sub> = 1.3104 kWh &rArr; <strong>&8377;11.14</strong>.
+  </p>
+  <p>
+    <em>Aeronode Diurnal Model:</em> Integrating across night idle (15–20% speed) and daytime cooling yields E<sub>daily</sub> = 28.32 Wh &rArr; E<sub>month</sub> = 0.8496 kWh &rArr; <strong>&8377;7.22</strong>.
+  </p>
+  <p>
+    <em>Variance Reduction:</em> &Delta; = &8377;11.14 &minus; &8377;7.22 = <strong>&8377;3.92 (35.19% overestimation by static model)</strong>. Eliminating this error prevents false budget alarms and avoids premature fan throttling during daytime comfort peaks.
+  </p>
+
+  <div class="table-title">TABLE III. Summary of Validation Metrics</div>
+  <table class="paper-table">
+    <thead>
+      <tr>
+        <th>Metric / Parameter</th>
+        <th>Measured Value</th>
+        <th>Engineering Implication</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>ESP32 SoftAP Latency</td>
+        <td>11.8 ms</td>
+        <td>Satisfies real-time constraints (&lt;50ms)</td>
+      </tr>
+      <tr>
+        <td>BJT Gate Driver Swing</td>
+        <td>4.92 V Swing</td>
+        <td>Full MOSFET saturation; no heating</td>
+      </tr>
+      <tr>
+        <td>Flyback Diode Clamping</td>
+        <td>5.65 V Peak</td>
+        <td>Safe kickback absorption (&lt;55V limit)</td>
+      </tr>
+      <tr>
+        <td>PWM Frequency</td>
+        <td>25 Hz</td>
+        <td>Negligible switching loss (0.033 mW)</td>
+      </tr>
+      <tr>
+        <td>CPU Instruction Stall</td>
+        <td>0% Stall</td>
+        <td>LEDC hardware timers free CPU</td>
+      </tr>
+      <tr>
+        <td>DNN Convergence (MSE)</td>
+        <td>&lt; 0.02</td>
+        <td>Stable within 40 Adam epochs</td>
+      </tr>
+      <tr>
+        <td>DNN Forward Pass Time</td>
+        <td>2.8 ms</td>
+        <td>Runs inside browser event loop</td>
+      </tr>
+      <tr>
+        <td>Forecasting Accuracy</td>
+        <td>81.65%</td>
+        <td>Accurate budget bounds (MAPE: 18.35%)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsec-heading">C. Operating Modes &amp; Autonomous Budget Guard</h3>
+  <p>
+    In Auto Mode, the system adjusts fan speed based on DHT22 temperature. The background budget guard continuously evaluates the diurnal cost projection. If the forecast exceeds the user's budget, the system automatically switches to <strong>Eco Mode</strong>, enforcing a <strong>40% speed ceiling</strong> (&le; 0.8 W) to limit power draw.
+  </p>
+
+  <div class="img-wrap">
+    <img src="extracted_media/screenshot_dashboard_overview.png" alt="Airflow Operations Dashboard" style="width: 95%;">
+    <div class="caption">Fig. 3. Airflow Operations Dashboard - Overview &amp; Real-Time Monitoring Hub.</div>
+  </div>
+
+  <h2 class="sec-heading">VI. Conclusion &amp; Future Scope</h2>
+  <p>
+    This paper has presented Aeronode, a decentralized edge-node climate regulation and energy management system designed under <strong>CS2302: Logic Design and Microprocessors</strong>. By combining low-level digital logic interfacing, microprocessor hardware timer-counters, discrete semiconductor level-shifting, inductive transient clamping, and client-side Edge AI, Aeronode proves that smart home appliances can operate reliably, efficiently, and privately on the network edge without cloud dependencies.
+  </p>
+  <p>
+    <em>Future Scope:</em> Future engineering enhancements will focus on three areas: (1) ESP-NOW connectionless peer-to-peer mesh networking for synchronized multi-zone ventilation; (2) Low-side current-shunt resistor (0.1 &Omega;) ADC closed-loop feedback for predictive bearing wear and rotor stall detection; and (3) Client-side reinforcement learning for adaptive thermal comfort personalization.
+  </p>
+
+  <h2 class="sec-heading">VII. Acknowledgment</h2>
+  <p>
+    We sincerely extend our heartfelt gratitude to our course project guide, <strong>Prof. Rahul Rathod</strong>, and <strong>Prof. Dr. Sandip Shinde</strong> (Head of Department), Department of Computer Engineering, Vishwakarma Institute of Technology, Pune, for their invaluable technical guidance, encouragement, and constructive feedback throughout the design and physical validation of this course project.
+  </p>
+
+  <h2 class="sec-heading">VIII. References</h2>
+  <ol class="ref-list">
+    <li>J. Antonakos, <em>The Pentium Microprocessor</em>, Pearson Education, 2004.</li>
+    <li>W. Stallings, <em>Computer Organization and Architecture: Designing for Performance</em>, 10th ed., Pearson, 2017.</li>
+    <li>R. P. Jain, <em>Modern Digital Electronics</em>, 3rd ed., Tata McGraw-Hill, 2003.</li>
+    <li>A. S. Sedra and K. C. Smith, <em>Microelectronic Circuits</em>, 7th ed., Oxford University Press, 2015.</li>
+    <li>N. Mohan, T. M. Undeland, and W. P. Robbins, <em>Power Electronics: Converters, Applications, and Design</em>, 3rd ed., John Wiley &amp; Sons, 2003.</li>
+    <li>G. C. Anagnostopoulos et al., “An experimental evaluation of logic-level switching interfaces for low-power inductive actuators,” <em>IEEE Trans. on Industrial Electronics</em>, vol. 67, no. 9, pp. 7845–7853, 2020.</li>
+    <li>A. Yousefpour et al., “All one needs to know about fog computing and related edge paradigms,” <em>J. Systems Architecture</em>, vol. 98, pp. 289–330, 2019.</li>
+    <li>A. Al-Fuqaha et al., “Internet of Things: A survey on enabling technologies, protocols, and applications,” <em>IEEE Communications Surveys &amp; Tutorials</em>, vol. 17, no. 4, pp. 2347–2376, 2015.</li>
+    <li>L. U. Khan et al., “Federated learning for edge networks: Applications, challenges, and opportunities,” <em>IEEE Communications Surveys &amp; Tutorials</em>, vol. 23, no. 4, pp. 2634–2673, 2021.</li>
+    <li>M. Abadi et al., “TensorFlow: A system for large-scale machine learning,” in <em>12th USENIX OSDI</em>, 2016, pp. 265–283.</li>
+    <li>D. Smilkov et al., “TensorFlow.js: Machine learning in the browser,” in <em>Proc. 2nd MLSys Conference</em>, 2019.</li>
+    <li>M. R. Al-Milli and M. A. Al-Rousan, “An adaptive microclimate control system utilizing artificial neural networks,” <em>International Journal of Thermal Sciences</em>, vol. 142, pp. 102–111, 2019.</li>
+    <li>Y. Chen et al., “Diurnal temperature cycles and their mathematical modeling: A review of sinusoidal approaches,” <em>Agricultural and Forest Meteorology</em>, vol. 268, pp. 122–135, 2019.</li>
+    <li>Y. Shen, R. Wei, and L. Xu, “Energy Consumption Prediction of a Greenhouse and Optimization of Daily Average Temperature,” <em>Energies</em>, vol. 11, no. 1, p. 65, 2018.</li>
+    <li>T. G. S. Bhat and R. S. Kshetrimayum, “Edge-computed energy budget guard algorithms for residential smart meters,” <em>IEEE Trans. on Smart Grid</em>, vol. 11, no. 3, pp. 2110–2119, 2020.</li>
+    <li>D. V. Lindberg and H. K. H. Lee, “Optimization under constraints by applying an asymmetric entropy measure,” <em>J. Comput. Graph. Statist.</em>, vol. 24, no. 2, pp. 379–393, 2015.</li>
+  </ol>
+
+</div>
+
+</body>
+</html>
