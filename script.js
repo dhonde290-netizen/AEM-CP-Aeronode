@@ -1,4 +1,9 @@
 window.addEventListener("error", (event) => {
+  // Suppress opaque cross-origin / file protocol security restrictions that lack debugging context
+  if (event.message === "Script error." || (!event.filename && !event.lineno)) {
+    console.warn("[Window Error] Suppressed opaque cross-origin script error:", event);
+    return;
+  }
   const msg = `JS Error: ${event.message} at ${(event.filename || '').split('/').pop()}:${event.lineno}`;
   console.error(msg, event);
   let container = document.getElementById("toast-container");
@@ -241,7 +246,7 @@ function toggleMute() {
 }
 
 function updateChartTheme() {
-  if (!chart) return;
+  if (!chart || typeof Chart === "undefined") return;
   const isLight = document.body.getAttribute("data-theme") === "light";
   Chart.defaults.color = isLight ? "#5f738d" : "#8aa0bb";
   chart.options.scales.y.grid.color = isLight ? "rgba(16,35,58,0.08)" : "rgba(255,255,255,0.08)";
@@ -543,15 +548,38 @@ function getComfortScore(temp, humidity, heatIndex) {
   return clamp(Math.round(100 - tempPenalty - humidityPenalty - heatPenalty), 0, 100);
 }
 
-function getRecommendedSpeed(temp, humidity) {
-  let base = temp > 32 ? 72 : temp > 30 ? 58 : temp > 28 ? 38 : 22;
-  if (humidity > 68) base += 8;
+function getRecommendedSpeed(temp, humidity = 60) {
+  // Human thermal comfort curve based on ASHRAE Standard 55 & convective cooling needs
+  let base;
+  if (temp <= 18) {
+    base = 0; // Cool room: prevent draft/chill discomfort
+  } else if (temp <= 22) {
+    base = ((temp - 18) / 4) * 20; // 18°C to 22°C: 0% -> 20% (quiet whisper circulation)
+  } else if (temp <= 26) {
+    base = 20 + ((temp - 22) / 4) * 25; // 22°C to 26°C: 20% -> 45% (optimal comfort zone)
+  } else if (temp <= 30) {
+    base = 45 + ((temp - 26) / 4) * 25; // 26°C to 30°C: 45% -> 70% (active warm room cooling)
+  } else if (temp <= 36) {
+    base = 70 + ((temp - 30) / 6) * 20; // 30°C to 36°C: 70% -> 90% (hot environment relief)
+  } else {
+    base = 90 + Math.min(10, ((temp - 36) / 8) * 10); // 36°C to 50°C: 90% -> 100% (maximum heat dissipation)
+  }
+
+  // Humidity adjustment: elevated humidity reduces evaporative sweat cooling, requiring higher airflow
+  if (humidity > 65) {
+    base += Math.min(10, (humidity - 65) * 0.4);
+  } else if (humidity < 40 && temp < 26) {
+    base -= Math.min(5, (40 - humidity) * 0.25);
+  }
+
+  // Mode and preset modifiers
   if (currentMode === "eco") base = Math.min(base, 40);
   if (activePreset === "focus") base = Math.max(base, 36);
   if (activePreset === "boost") base = Math.max(base, 80);
   if (activePreset === "sleep") base = Math.min(base, 24);
   if (activePreset === "budget") base = Math.min(base, 30);
-  return clamp(base, 0, 100);
+
+  return clamp(Math.round(base), 0, 100);
 }
 
 function getAutoTarget(temp, humidity) {
@@ -1055,6 +1083,7 @@ function togglePower() {
 }
 
 let _sliderSyncTimer = null;
+let isTempOverrideActive = false;
 
 function onSliderChange(value) {
   if (!systemOn) {
@@ -1062,6 +1091,8 @@ function onSliderChange(value) {
     showToast("The system is offline. Turn power back on to adjust speed.", "error");
     return;
   }
+
+  isTempOverrideActive = false;
 
   if (currentMode !== "manual") {
     setMode("manual");
@@ -1072,9 +1103,9 @@ function onSliderChange(value) {
   setSpeed(speed, false, false);
   setActivePreset("custom");
 
-  // Debounce hardware sync — only send to ESP32 after slider stops for 300 ms
+  // Debounce hardware sync — only send to ESP32 after slider stops for 200 ms
   clearTimeout(_sliderSyncTimer);
-  _sliderSyncTimer = setTimeout(() => syncHardwareSpeed(speed), 300);
+  _sliderSyncTimer = setTimeout(() => syncHardwareSpeed(speed), 200);
 
   // Debounced speed toast to avoid spam
   if (Date.now() - lastSpeedToastTime > 2000) {
@@ -1090,30 +1121,49 @@ function onTempSliderChange(value, skipSpeedUpdate = false) {
     return;
   }
 
-  if (currentMode !== "manual" && !skipSpeedUpdate) {
-    setMode("manual");
-    showToast("Manual override engaged.", "info");
-  }
-
-  if (!skipSpeedUpdate && !tempOverrideToastShown) {
-    showToast("Target temperature override active. Manual control engaged.", "info");
-    tempOverrideToastShown = true;
-  }
-
   const temp = parseFloat(value);
   setText("target-temp-display", `${temp.toFixed(1)} \u00B0C`);
   
   const slider = qs("temp-slider");
-  const sliderShell = slider.parentElement;
-  const percentage = ((temp - 15) / (50 - 15)) * 100;
-  
-  sliderShell.style.setProperty("--slider-fill", `${percentage}%`);
-  sliderShell.style.setProperty("--thumb-left", `calc(${percentage}% - (${percentage} * 30px / 100))`);
+  if (slider) {
+    if (slider.value !== String(value)) slider.value = value;
+    const sliderShell = slider.parentElement;
+    const percentage = ((temp - 15) / (50 - 15)) * 100;
+    sliderShell.style.setProperty("--slider-fill", `${percentage}%`);
+    sliderShell.style.setProperty("--thumb-left", `calc(${percentage}% - (${percentage} * 30px / 100))`);
+  }
 
   if (!skipSpeedUpdate) {
-    let newSpeed = Math.round(percentage);
-    setSpeed(newSpeed, false, false);
+    isTempOverrideActive = true;
+
+    if (currentMode !== "manual") {
+      setMode("manual");
+    }
+
+    const humidity = latestMetrics?.hum || 60;
+    const comfortSpeed = getRecommendedSpeed(temp, humidity);
+
+    // Update fan speed across dashboard (slider, 2D CSS visualizer, 3D impeller, sound, energy)
+    setSpeed(comfortSpeed, false, false);
     setActivePreset("custom");
+
+    // CRITICAL: Synchronize with physical ESP32 hardware fan (debounced)
+    clearTimeout(_sliderSyncTimer);
+    _sliderSyncTimer = setTimeout(() => syncHardwareSpeed(comfortSpeed), 200);
+
+    // Update dynamic reasoning callouts
+    if (latestMetrics) {
+      latestMetrics.controlReason = `Comfort calibration: ${temp.toFixed(1)} °C requires ${comfortSpeed}% airflow to ensure user comfort.`;
+      setText("control-why", latestMetrics.controlReason);
+      setText("auto-reason", `Target comfort temperature set to ${temp.toFixed(1)} °C. Airflow calibrated to ${comfortSpeed}%.`);
+      setText("control-explain-badge", "Comfort Calibrated");
+      if (qs("control-explain-badge")) qs("control-explain-badge").className = "badge success";
+    }
+
+    if (!tempOverrideToastShown) {
+      showToast(`Target temperature override active (${temp.toFixed(1)} °C -> ${comfortSpeed}% speed).`, "info");
+      tempOverrideToastShown = true;
+    }
   }
 }
 
@@ -1123,6 +1173,7 @@ function resetTempOverride() {
     return;
   }
   
+  isTempOverrideActive = false;
   const slider = qs("temp-slider");
   if (slider) {
     slider.value = 24;
@@ -1135,7 +1186,7 @@ function resetTempOverride() {
   }
   
   tempOverrideToastShown = false;
-  showToast("Override disabled. Resuming autonomous logic.", "success");
+  showToast("Override disabled. Resuming autonomous comfort logic.", "success");
 }
 
 function setSpeed(value, forceOff = false, isAutoUpdate = false) {
@@ -1171,8 +1222,11 @@ function setSpeed(value, forceOff = false, isAutoUpdate = false) {
   setText("actual-projected-cost", formatCurrency(actualProjectedCost));
 
   if (currentMode === "manual") {
-    setText("recommended-speed", `${Math.round(getRecommendedSpeed(latestMetrics?.temp || 28, latestMetrics?.hum || 60))}%`);
-    setText("automation-state", "Direct control");
+    const effectiveTemp = (typeof isTempOverrideActive !== "undefined" && isTempOverrideActive && qs("temp-slider")) 
+      ? parseFloat(qs("temp-slider").value) 
+      : (latestMetrics?.temp || 28);
+    setText("recommended-speed", `${Math.round(getRecommendedSpeed(effectiveTemp, latestMetrics?.hum || 60))}%`);
+    setText("automation-state", (typeof isTempOverrideActive !== "undefined" && isTempOverrideActive) ? "Thermal comfort override" : "Direct control");
   }
 
   if (actualProjectedCost > getCurrentBudget() && systemOn && currentMode !== "eco") {
@@ -1327,6 +1381,10 @@ function evaluateRules(temp, humidity) {
 
 function setupChart() {
   const ctx = qs("chart");
+  if (!ctx || typeof Chart === "undefined") {
+    console.warn("[setupChart] Chart.js or canvas element not available.");
+    return;
+  }
   Chart.defaults.color = document.body.getAttribute("data-theme") === "light" ? "#5f738d" : "#8aa0bb";
 
   chart = new Chart(ctx, {
@@ -1437,18 +1495,20 @@ function setupChart() {
 }
 
 function updateChartSample(entry) {
-  chart.data.labels.push(entry.time);
-  chart.data.datasets[0].data.push(entry.temp);
-  chart.data.datasets[1].data.push(entry.hum);
-  chart.data.datasets[2].data.push(entry.speed);
-  chart.data.datasets[3].data.push(entry.overrideTemp || entry.temp);
+  if (chart && chart.data) {
+    chart.data.labels.push(entry.time);
+    chart.data.datasets[0].data.push(entry.temp);
+    chart.data.datasets[1].data.push(entry.hum);
+    chart.data.datasets[2].data.push(entry.speed);
+    chart.data.datasets[3].data.push(entry.overrideTemp || entry.temp);
 
-  if (chart.data.labels.length > MAX_TELEMETRY_POINTS) {
-    chart.data.labels.shift();
-    chart.data.datasets.forEach((dataset) => dataset.data.shift());
+    if (chart.data.labels.length > MAX_TELEMETRY_POINTS) {
+      chart.data.labels.shift();
+      chart.data.datasets.forEach((dataset) => dataset.data.shift());
+    }
+
+    chart.update();
   }
-
-  chart.update();
 
   // Update telemetry table
   const tbody = qs("telemetry-table-body");
@@ -1721,7 +1781,8 @@ async function updateData() {
     const analysis = analyzeForecast(sample.temp, sample.hum);
     const heatIndex = Number(calculateHeatIndex(sample.temp, sample.hum).toFixed(1));
     const forecast = Number(analysis.forecast.toFixed(1));
-    const recommendedSpeed = getRecommendedSpeed(sample.temp, sample.hum);
+    const effectiveTemp = (isTempOverrideActive && qs("temp-slider")) ? parseFloat(qs("temp-slider").value) : sample.temp;
+    const recommendedSpeed = getRecommendedSpeed(effectiveTemp, sample.hum);
 
     latestMetrics = {
       temp: sample.temp,
@@ -1729,7 +1790,7 @@ async function updateData() {
       forecast,
       heatIndex,
       analysis,
-      controlReason: latestMetrics?.controlReason || "Awaiting controller reasoning."
+      controlReason: latestMetrics?.controlReason || (isTempOverrideActive ? `Comfort calibration: ${effectiveTemp.toFixed(1)} °C requires ${recommendedSpeed}% airflow.` : "Awaiting controller reasoning.")
     };
 
     setText("temp", `${sample.temp.toFixed(1)} \u00B0C`);
@@ -1827,17 +1888,35 @@ function initializeModeTheme() {
 }
 
 async function initialize() {
-  applySavedTheme();
-  initializeModeTheme();
-  bindNavigation();
-  bindKeyboardShortcuts();
+  // Immediately handle splash screen dismissal so UI never gets stuck
+  const splash = qs("login-splash");
+  if (splash) {
+    const dismissSplash = () => {
+      if (splash.dataset.dismissed) return;
+      splash.dataset.dismissed = "true";
+      splash.classList.add("fade-out");
+      setTimeout(() => {
+        if (splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 600);
+    };
+    setTimeout(dismissSplash, 600);
+    splash.addEventListener("click", dismissSplash, { once: true });
+    window.addEventListener("touchstart", dismissSplash, { passive: true, once: true });
+    window.addEventListener("keydown", dismissSplash, { once: true });
+    window.addEventListener("scroll", dismissSplash, { passive: true, once: true });
+  }
+
+  try { applySavedTheme(); } catch (e) { console.warn(e); }
+  try { initializeModeTheme(); } catch (e) { console.warn(e); }
+  try { bindNavigation(); } catch (e) { console.warn(e); }
+  try { bindKeyboardShortcuts(); } catch (e) { console.warn(e); }
 
   // Sanitize telemetry history and archive from localStorage to prevent legacy schema crashes
   telemetryHistory = (telemetryHistory || []).filter(e => e && typeof e.temp === "number" && typeof e.hum === "number" && e.time);
   telemetryArchive = (telemetryArchive || []).filter(e => e && typeof e.temp === "number" && typeof e.hum === "number" && e.time);
 
-  // If archive is empty, seed it with the trained_data.json dataset
-  if (telemetryArchive.length === 0) {
+  // If archive is empty, seed it with the trained_data.json dataset (avoid CORS error under file:// protocol)
+  if (telemetryArchive.length === 0 && window.location.protocol !== "file:") {
     try {
       const response = await fetch('./trained_data.json');
       if (response.ok) {
@@ -1853,31 +1932,16 @@ async function initialize() {
     }
   }
 
-  persistTelemetry();
-
-  setupChart();
-  initializeTelemetryTable();
-  initializeFinancialForm();
-  renderRules();
-  renderLogs();
-  renderHealthTimeline();
-  updateStats();
-  updateDailyWeeklyReports();
-  maybeShowOnboarding();
-  
-  const splash = qs("login-splash");
-  if (splash) {
-    const dismissSplash = () => {
-      if (splash.dataset.dismissed) return;
-      splash.dataset.dismissed = "true";
-      splash.classList.add("fade-out");
-      setTimeout(() => splash.remove(), 600);
-    };
-    setTimeout(dismissSplash, 750);
-    splash.addEventListener("click", dismissSplash, { once: true });
-    window.addEventListener("touchstart", dismissSplash, { passive: true, once: true });
-    window.addEventListener("scroll", dismissSplash, { passive: true, once: true });
-  }
+  try { persistTelemetry(); } catch (e) { console.warn(e); }
+  try { setupChart(); } catch (e) { console.warn(e); }
+  try { initializeTelemetryTable(); } catch (e) { console.warn(e); }
+  try { initializeFinancialForm(); } catch (e) { console.warn(e); }
+  try { renderRules(); } catch (e) { console.warn(e); }
+  try { renderLogs(); } catch (e) { console.warn(e); }
+  try { renderHealthTimeline(); } catch (e) { console.warn(e); }
+  try { updateStats(); } catch (e) { console.warn(e); }
+  try { updateDailyWeeklyReports(); } catch (e) { console.warn(e); }
+  try { maybeShowOnboarding(); } catch (e) { console.warn(e); }
 
   setActivePreset("custom");
   setMode("manual");

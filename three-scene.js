@@ -2,7 +2,10 @@
 
 document.addEventListener("DOMContentLoaded", () => {
     const canvas = document.getElementById("webgl-canvas");
-    if (!canvas) return;
+    if (!canvas || typeof THREE === "undefined") {
+        console.warn("[ThreeScene] Canvas or THREE library not available.");
+        return;
+    }
 
     // --- SCENE SETUP ---
     const scene = new THREE.Scene();
@@ -10,13 +13,19 @@ document.addEventListener("DOMContentLoaded", () => {
     camera.position.set(0, 0, 14);
 
     const isMobileDevice = window.innerWidth < 768;
-    const renderer = new THREE.WebGLRenderer({ 
-        canvas: canvas, 
-        alpha: true, 
-        antialias: !isMobileDevice,
-        powerPreference: "high-performance",
-        precision: isMobileDevice ? "mediump" : "highp"
-    });
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({ 
+            canvas: canvas, 
+            alpha: true, 
+            antialias: !isMobileDevice,
+            powerPreference: "high-performance",
+            precision: isMobileDevice ? "mediump" : "highp"
+        });
+    } catch (err) {
+        console.warn("[ThreeScene] WebGL context initialization failed:", err);
+        return;
+    }
     renderer.setSize(window.innerWidth, window.innerHeight);
     const initialMaxDPR = isMobileDevice ? 1.25 : (window.innerWidth < 1024 ? 1.5 : 1.75);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialMaxDPR));

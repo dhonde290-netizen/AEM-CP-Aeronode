@@ -27,6 +27,10 @@ class PredictiveEngine {
 
   // Restores memory after a page refresh!
   async loadModel() {
+    if (typeof tf === "undefined") {
+      console.warn("[ML] TensorFlow.js is not loaded.");
+      return false;
+    }
     try {
       this.model = await tf.loadLayersModel('localstorage://aeronode-power-model');
       this.isTrained = true;
@@ -39,11 +43,16 @@ class PredictiveEngine {
   }
 
   buildModel() {
-    this.model = tf.sequential();
-    this.model.add(tf.layers.dense({ units: 16, activation: 'relu', inputShape: [3] }));
-    this.model.add(tf.layers.dense({ units: 8, activation: 'relu' }));
-    this.model.add(tf.layers.dense({ units: 2 })); // Predicts Power & Cost
-    this.model.compile({ optimizer: tf.train.adam(0.01), loss: 'meanSquaredError' });
+    if (typeof tf === "undefined") return;
+    try {
+      this.model = tf.sequential();
+      this.model.add(tf.layers.dense({ units: 16, activation: 'relu', inputShape: [3] }));
+      this.model.add(tf.layers.dense({ units: 8, activation: 'relu' }));
+      this.model.add(tf.layers.dense({ units: 2 })); // Predicts Power & Cost
+      this.model.compile({ optimizer: tf.train.adam(0.01), loss: 'meanSquaredError' });
+    } catch (err) {
+      console.warn("[ML] Failed to initialize TensorFlow model:", err);
+    }
   }
 
   async trainModel() {
@@ -136,4 +145,8 @@ class PredictiveEngine {
 }
 
 window.mlEngine = new PredictiveEngine();
-window.mlEngine.loadModel();
+try {
+  window.mlEngine.loadModel();
+} catch (e) {
+  console.warn("[ML] Failed to trigger loadModel on startup:", e);
+}

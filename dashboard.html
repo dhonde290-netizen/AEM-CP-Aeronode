@@ -223,6 +223,24 @@
     </div>
   </div>
 
+  <script>
+    (function() {
+      function dismissSplash() {
+        var splash = document.getElementById("login-splash");
+        if (splash && !splash.dataset.dismissed) {
+          splash.dataset.dismissed = "true";
+          splash.classList.add("fade-out");
+          setTimeout(function() { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 600);
+        }
+      }
+      setTimeout(dismissSplash, 800);
+      window.addEventListener("load", function() { setTimeout(dismissSplash, 400); });
+      document.addEventListener("click", dismissSplash, { once: true });
+      document.addEventListener("touchstart", dismissSplash, { passive: true, once: true });
+      document.addEventListener("keydown", dismissSplash, { once: true });
+    })();
+  </script>
+
   <div id="page-transition" class="transition-overlay">
     <div class="giant-fan">
       <div class="giant-blade gb1"></div>
@@ -531,7 +549,7 @@
             <div class="custom-slider-wrapper temp-slider-wrapper" style="--slider-fill: 50%;">
               <div class="slider-track-bg"></div>
               <div class="slider-track-fill" style="background: linear-gradient(90deg, #59d0ff, #ff8f8f);"></div>
-              <input type="range" id="temp-slider" min="15" max="50" value="24" step="0.5" oninput="onTempSliderChange(this.value)">
+              <input type="range" id="temp-slider" min="15" max="50" value="24" step="0.5" oninput="onTempSliderChange(this.value)" onchange="onTempSliderChange(this.value)">
               <div class="mini-fan-thumb" id="mini-temp-thumb" style="border-radius: 50%; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center;">
                 <div style="width: 8px; height: 8px; background: #10233a; border-radius: 50%;"></div>
               </div>
@@ -926,11 +944,11 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js" crossorigin="anonymous"></script>
   <script src="three-scene.js"></script>
   <script src="audio-engine.js"></script>
   <script src="ml-engine.js"></script>

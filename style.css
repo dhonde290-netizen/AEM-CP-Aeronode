@@ -1874,6 +1874,12 @@ kbd {
   pointer-events: all;
 }
 
+@keyframes autoDismissSplash {
+  0% { opacity: 1; pointer-events: all; }
+  75% { opacity: 1; pointer-events: all; }
+  100% { opacity: 0; pointer-events: none; visibility: hidden; }
+}
+
 .splash-overlay {
   position: fixed;
   inset: 0;
@@ -1884,12 +1890,14 @@ kbd {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.6s ease, visibility 0.6s ease;
+  animation: autoDismissSplash 1.1s ease 0.6s forwards;
   overflow: hidden;
 }
 
 .splash-overlay.fade-out {
-  opacity: 0;
-  visibility: hidden;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .aeronode-logo-container {
