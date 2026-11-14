@@ -117,6 +117,7 @@ body {
   background-color: var(--bg-color);
   transition: background 0.35s ease, color 0.35s ease;
   overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
 }
 
@@ -343,7 +344,7 @@ select {
 
 .mini-status-bar {
   position: sticky;
-  top: 88px;
+  top: 16px;
   z-index: 999;
   width: min(1120px, calc(100% - 40px));
   margin: 10px auto 0;
@@ -2173,6 +2174,7 @@ html, body {
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   touch-action: manipulation;
 }
@@ -2184,13 +2186,18 @@ button, a, select, input {
 /* 3D Scrollytelling Canvas Setup */
 .scrolly-hero-container {
   position: relative;
-  width: 100%;
+  width: 100vw;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
   height: 350vh;
   z-index: 2;
   overflow: visible;
 }
 
 .sticky-canvas-wrapper {
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
   width: 100%;
@@ -2424,22 +2431,24 @@ button, a, select, input {
   .topbar {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
-    padding: max(14px, var(--sat)) max(18px, var(--sar)) 12px max(18px, var(--sal));
+    gap: 10px;
+    padding: max(12px, var(--sat)) max(16px, var(--sar)) 10px max(16px, var(--sal));
   }
 
   .topbar-main-row {
     justify-content: space-between;
+    align-items: center;
     width: 100%;
   }
 
   .topbar .navbar {
     display: flex;
     justify-content: flex-start;
+    flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding-bottom: 4px;
+    padding-bottom: 2px;
     gap: 8px;
     width: 100%;
   }
@@ -2461,23 +2470,18 @@ button, a, select, input {
     position: static;
     transform: none;
     width: 100%;
-    margin: 12px auto 20px;
-    border-radius: 20px;
-    grid-template-columns: repeat(2, 1fr);
+    margin: 10px auto 16px;
+    border-radius: 16px;
+    grid-template-columns: repeat(4, 1fr) auto auto;
     gap: 8px;
-    padding: 10px;
-  }
-
-  .mini-status-bar button {
-    grid-column: span 1;
-    width: 100%;
+    padding: 8px 12px;
   }
 
   /* Puts the Main Fan Controller at the top on tablets/mobile! */
   .overview-grid {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
   }
 
   .overview-column.main-control {
@@ -2494,83 +2498,18 @@ button, a, select, input {
    ========================================================================== */
 @media (max-width: 768px) {
   .page-shell {
-    width: min(100% - 24px, 1120px);
+    width: min(100% - 20px, 1120px);
+    padding-bottom: 48px;
   }
 
-  .scrolly-hero-container {
-    height: 200vh; /* Smooth, quick-to-scroll view on mobile */
-  }
-
-  .hero-title-overlay {
-    top: 8%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 24px);
-    text-align: center;
-    padding: 22px 18px;
-    border-radius: 20px;
-    background: rgba(7, 17, 31, 0.72);
-  }
-
-  .hero-title-overlay .eyebrow::after {
-    display: none;
-  }
-
-  .hero-title-overlay h2 {
-    font-size: clamp(1.4rem, 5.5vw, 2.2rem);
-    margin: 8px 0 16px;
-  }
-
-  .hero-title-overlay .hero-actions {
-    flex-direction: column;
+  /* Sleek, Single-Row Mobile Header */
+  .topbar {
+    padding: max(10px, var(--sat)) 14px 8px;
     gap: 8px;
   }
 
-  .hero-title-overlay .hero-actions button {
-    width: 100%;
-    padding: 10px 18px;
-    font-size: 0.88rem;
-  }
-
-  .scroll-indicator {
-    justify-content: center;
-    margin-top: 18px;
-    font-size: 0.72rem;
-  }
-
-  /* Compact Floating Labels on Mobile without protruding lines */
-  .floating-label {
-    padding: 8px 12px !important;
-    border-radius: 12px !important;
-    font-size: 0.74rem !important;
-    max-width: 145px;
-  }
-
-  .floating-label.glass-panel::before {
-    display: none !important;
-  }
-
-  #label-grille { top: 12% !important; left: 4% !important; right: auto !important; }
-  #label-blades { top: 12% !important; right: 4% !important; left: auto !important; }
-  #label-motor { top: 72% !important; left: 4% !important; }
-  #label-esp32 { bottom: 8% !important; left: 4% !important; }
-  #label-housing { top: 72% !important; right: 4% !important; left: auto !important; }
-
-  .card,
-  .hero-panel,
-  .login-showcase,
-  .command-card {
-    border-radius: 20px;
-    padding: 20px 16px;
-  }
-
-  .status-wrapper-card {
-    padding: 20px 16px !important;
-    border-radius: 20px !important;
-  }
-
   .brand-subtext {
-    display: none; /* Keeps top header minimal on mobile */
+    display: none; /* Keeps top header minimal and clean on mobile */
   }
 
   .brand-logo-wrap {
@@ -2578,37 +2517,448 @@ button, a, select, input {
     padding-right: 0;
   }
 
-  .hero-status-grid,
-  .preset-grid,
-  .score-grid,
-  .command-center-grid,
-  .report-grid {
-    grid-template-columns: 1fr;
+  .aeronode-brand {
+    font-size: 1.25rem;
   }
 
-  .rule-builder {
-    grid-template-columns: 1fr;
-    padding: 16px;
+  .brand-icon {
+    width: 28px;
+    height: 28px;
   }
 
-  .login-highlights {
-    grid-template-columns: 1fr;
+  .topbar-actions {
+    gap: 6px;
   }
 
-  .analytics-uniform-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ghost-btn,
+  .topbar-actions button,
+  .topbar-actions a {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    border-radius: 999px;
+  }
+
+  .topbar .navbar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 2px 0 4px;
+    width: 100%;
+  }
+
+  .topbar .navbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topbar .navbar a {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 7px 14px;
+    font-size: 0.82rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  /* Compact, Ergonomic Mini Status Bar */
+  .mini-status-bar {
+    position: static;
+    transform: none;
+    width: 100%;
+    margin: 6px auto 14px;
+    border-radius: 16px;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .mini-status-item {
+    padding: 6px 4px;
+    text-align: center;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .mini-status-item .label {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+    display: block;
+  }
+
+  .mini-status-item strong {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .mini-status-bar button {
+    grid-column: span 2 !important;
+    width: 100%;
+    padding: 8px 10px !important;
+    font-size: 0.78rem !important;
+    border-radius: 10px;
+  }
+
+  /* Scrolly Hero 3D Disassembly */
+  .scrolly-hero-container {
+    height: 220vh; /* Smooth, quick-to-scroll view on mobile */
+  }
+
+  /* Restructured Hero Overlay: Compact Top Placement & 2-Col Actions */
+  .hero-title-overlay {
+    top: 2% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: calc(100% - 16px) !important;
+    text-align: center;
+    padding: 14px 14px 12px !important;
+    border-radius: 18px !important;
+    background: rgba(7, 17, 31, 0.75) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .hero-title-overlay .eyebrow {
+    font-size: 0.68rem;
+    margin-bottom: 4px;
+  }
+
+  .hero-title-overlay .eyebrow::after {
+    display: none;
+  }
+
+  .hero-title-overlay h2 {
+    font-size: clamp(1.1rem, 4.2vw, 1.35rem) !important;
+    line-height: 1.3 !important;
+    margin: 4px 0 10px !important;
+    font-weight: 700;
+  }
+
+  .hero-title-overlay .hero-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    margin-top: 8px !important;
+  }
+
+  .hero-title-overlay .hero-actions button:first-child {
+    grid-column: 1 / -1; /* View Analytics full width primary CTA */
+    width: 100%;
+    padding: 9px 14px !important;
+    font-size: 0.85rem !important;
+    border-radius: 10px;
+  }
+
+  .hero-title-overlay .hero-actions button:not(:first-child) {
+    grid-column: span 1;
+    width: 100%;
+    padding: 7px 8px !important;
+    font-size: 0.76rem !important;
+    border-radius: 10px;
+  }
+
+  .scroll-indicator {
+    justify-content: center;
+    margin-top: 8px !important;
+    font-size: 0.68rem !important;
+    gap: 4px;
+  }
+
+  .scroll-arrow {
+    font-size: 0.75rem;
+  }
+
+  /* Balanced Symmetrical Floating Labels for 3D Exploded View */
+  .floating-label {
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+    font-size: 0.72rem !important;
+    max-width: 135px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  .floating-label .label {
+    font-size: 0.58rem !important;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+
+  .floating-label strong {
+    font-size: 0.74rem !important;
+    display: block;
+    line-height: 1.25;
+  }
+
+  .floating-label.glass-panel::before {
+    display: none !important;
+  }
+
+  #label-grille {
+    top: 13% !important;
+    left: 3% !important;
+    right: auto !important;
+  }
+
+  #label-blades {
+    top: 13% !important;
+    right: 3% !important;
+    left: auto !important;
+  }
+
+  #label-motor {
+    top: 73% !important;
+    left: 3% !important;
+    right: auto !important;
+  }
+
+  #label-housing {
+    top: 73% !important;
+    right: 3% !important;
+    left: auto !important;
+  }
+
+  #label-esp32 {
+    bottom: 3% !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: max-content;
+    max-width: 88vw;
+    text-align: center;
+  }
+
+  /* Mobile GPU performance optimization: lighter blur & hardware layers */
+  .hero-panel,
+  .card,
+  .login-showcase,
+  .topbar,
+  .mini-status-bar,
+  .hero-title-overlay,
+  .floating-label {
+    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(8px) !important;
+  }
+
+  .ambient-orb {
+    opacity: 0.2;
+    filter: blur(16px);
+  }
+
+  button, .preset-btn, .chart-toggle-btn, .ghost-btn, .nav-link, input, select {
+    touch-action: manipulation;
+  }
+
+  .card,
+  .hero-panel,
+  .login-showcase,
+  .command-card {
+    border-radius: 18px;
+    padding: 16px 14px;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+  }
+
+  .status-wrapper-card {
+    padding: 16px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  /* Restructured 2x2 Operating Presets Grid */
+  .preset-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .preset-btn {
+    padding: 10px 10px !important;
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    border-radius: 12px;
+  }
+
+  .preset-btn span {
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .preset-btn small {
+    font-size: 0.68rem;
+    line-height: 1.25;
+    margin-top: 2px;
+    opacity: 0.78;
+  }
+
+  /* Restructured AI Insights Grid: Lead card full width + 2 columns */
+  .command-center-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .command-center-grid .command-center-item:first-child {
+    grid-column: 1 / -1 !important; /* Qualitative AI reasoning spans full width */
+  }
+
+  .command-center-item {
+    padding: 10px 10px !important;
+    border-radius: 12px;
+  }
+
+  .command-center-item .label {
+    font-size: 0.65rem;
+    margin-bottom: 3px;
+  }
+
+  .command-center-item strong {
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  /* Energy & Metrics Split Cards */
+  .split-metrics {
     gap: 10px;
   }
 
-  .analytics-uniform-grid .report-card {
-    padding: 14px;
+  .split-metrics.compact {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
-  .analytics-uniform-grid .report-card strong {
-    font-size: 1rem;
+  .split-metrics .label {
+    font-size: 0.65rem;
   }
 
-  .onboarding-banner,
+  .split-metrics .value-text {
+    font-size: 1.35rem;
+  }
+
+  .split-metrics .sub-value {
+    font-size: 1.05rem;
+  }
+
+  .metric-divider {
+    margin: 14px 0;
+  }
+
+  .insight-callout {
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    margin-top: 10px;
+  }
+
+  /* Main Fan Controller Card */
+  .fan-stage {
+    min-height: 180px;
+    padding: 12px 0;
+  }
+
+  .fan-ring {
+    width: 180px;
+    height: 180px;
+  }
+
+  .fan {
+    width: 124px;
+    height: 124px;
+  }
+
+  .fan::before {
+    width: 26px;
+    height: 26px;
+  }
+
+  .blade {
+    width: 16px;
+    height: 52px;
+    left: 54px;
+    top: 10px;
+  }
+
+  .mode-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .mode-btn {
+    padding: 9px 6px;
+    font-size: 0.82rem;
+    text-align: center;
+    border-radius: 10px;
+  }
+
+  .controller-readout {
+    margin: 12px 0 8px;
+  }
+
+  .custom-slider-wrapper {
+    height: 38px;
+    touch-action: pan-y;
+  }
+
+  .controller-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    text-align: left;
+    margin-top: 12px;
+  }
+
+  /* Intelligence Hub / System Overview */
+  #onboarding-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .onboarding-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .onboarding-actions button {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+  }
+
+  /* Restructured Hero Status Grid: Nominal Status spans top, 2 tiles side-by-side */
+  .hero-status-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .hero-status-grid .status-tile:first-child {
+    grid-column: 1 / -1 !important;
+  }
+
+  .status-tile {
+    padding: 12px 10px !important;
+    border-radius: 14px;
+  }
+
+  .tile-value {
+    font-size: 1.15rem !important;
+  }
+
+  .tile-meta {
+    font-size: 0.7rem;
+  }
+
+  /* Telemetry & Charts */
   .timeline-header,
   .card-header {
     flex-direction: column;
@@ -2618,81 +2968,211 @@ button, a, select, input {
 
   .card-header .header-actions {
     width: 100%;
-    display: flex;
-    gap: 8px;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
   }
 
   .card-header .header-actions button {
-    flex: 1;
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.82rem;
   }
 
-  /* Responsive Fan Visualizer */
-  .fan-stage {
-    min-height: 200px;
-    padding: 16px 0;
+  .chart-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
   }
 
-  .fan-ring {
-    width: 200px;
-    height: 200px;
+  .chart-toggle-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 0.76rem;
+    border-radius: 8px;
   }
 
-  .fan {
-    width: 136px;
-    height: 136px;
+  #chart {
+    max-height: 200px !important;
   }
 
-  .fan::before {
-    width: 28px;
-    height: 28px;
+  .telemetry-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    border-radius: 12px;
+    margin-top: 10px;
   }
 
-  .blade {
-    width: 18px;
-    height: 56px;
-    left: 59px;
-    top: 12px;
+  .telemetry-table th,
+  .telemetry-table td {
+    padding: 8px 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
   }
 
-  /* Mode Switch Buttons on Mobile */
-  .mode-switch {
-    gap: 6px;
+  .analytics-uniform-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
 
-  .mode-btn {
-    padding: 10px 8px;
+  .analytics-uniform-grid .report-card {
+    padding: 10px 8px !important;
+    border-radius: 12px;
+  }
+
+  .analytics-uniform-grid .report-card .label {
+    font-size: 0.65rem;
+  }
+
+  .analytics-uniform-grid .report-card strong {
+    font-size: 0.92rem !important;
+  }
+
+  /* Restructured Rule Builder: Structured form layout */
+  .rule-builder {
+    display: grid !important;
+    grid-template-columns: auto 1fr !important;
+    gap: 8px 10px !important;
+    align-items: center;
+    padding: 14px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .rule-builder .rule-keyword {
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .rule-builder select,
+  .rule-builder input {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    border-radius: 8px;
+  }
+
+  .rule-builder button {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    margin-top: 4px;
+    padding: 10px 14px;
     font-size: 0.85rem;
+  }
+
+  .rule-list li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+
+  .rule-list li .inline-delete {
+    align-self: flex-end;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .financial-form {
+    gap: 12px;
+  }
+
+  /* Restructured System Health Summary: Clean list rows */
+  .health-summary {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .health-pill {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 10px 14px !important;
+    border-radius: 12px !important;
+  }
+
+  .health-pill .label {
+    font-size: 0.68rem;
+  }
+
+  .health-pill strong {
+    margin-top: 0 !important;
+    font-size: 0.88rem !important;
+  }
+
+  .timeline-shell,
+  .intelligence-shell {
+    padding: 14px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+
+  .diagnostics-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .diagnostic-item {
+    padding: 14px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .diagnostic-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+  }
+
+  .diagnostic-value {
+    font-size: 1.05rem !important;
+    margin: 4px 0 0 !important;
   }
 
   /* Login page responsive */
   .login-body {
-    padding: max(16px, var(--sat)) max(14px, var(--sar)) max(16px, var(--sab)) max(14px, var(--sal));
+    padding: max(14px, var(--sat)) max(12px, var(--sar)) max(14px, var(--sab)) max(12px, var(--sal));
   }
 
   .login-shell {
     width: 100%;
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   .login-showcase {
-    padding: 24px 18px;
+    padding: 20px 16px;
   }
 
   .login-showcase h1 {
-    font-size: clamp(1.8rem, 6vw, 2.5rem);
+    font-size: clamp(1.5rem, 5.5vw, 2rem);
     max-width: none;
   }
 
+  .login-highlights {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .login-highlights > div {
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
   .login-card {
-    padding: 24px 18px;
+    padding: 20px 16px;
   }
 
   .login-theme-btn {
-    top: max(12px, var(--sat));
-    right: max(12px, var(--sar));
-    padding: 6px 14px;
-    font-size: 0.82rem;
+    top: max(10px, var(--sat));
+    right: max(10px, var(--sar));
+    padding: 6px 12px;
+    font-size: 0.8rem;
   }
 }
 
@@ -2705,39 +3185,73 @@ button, a, select, input {
   }
 
   .topbar {
-    padding: max(10px, var(--sat)) 12px 10px;
+    padding: max(8px, var(--sat)) 10px 6px;
+    gap: 6px;
   }
 
   .aeronode-brand {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
+  }
+
+  .brand-icon {
+    width: 26px;
+    height: 26px;
   }
 
   .ghost-btn,
   .topbar-actions button,
   .topbar-actions a {
-    padding: 7px 12px;
-    font-size: 0.8rem;
+    padding: 6px 10px;
+    font-size: 0.76rem;
   }
 
   .mini-status-bar {
-    padding: 8px;
-    gap: 6px;
+    padding: 6px 8px;
+    gap: 5px;
+    margin: 4px auto 10px;
   }
 
   .mini-status-item {
-    padding: 6px 8px;
+    padding: 5px 3px;
   }
 
   .mini-status-item .label {
-    font-size: 0.65rem;
+    font-size: 0.58rem;
   }
 
   .mini-status-item strong {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
+  }
+
+  .mini-status-bar button {
+    padding: 7px 8px !important;
+    font-size: 0.74rem !important;
+  }
+
+  .hero-title-overlay {
+    padding: 12px 10px 10px !important;
+  }
+
+  .hero-title-overlay h2 {
+    font-size: 1.1rem !important;
+    margin: 2px 0 8px !important;
+  }
+
+  .preset-btn span {
+    font-size: 0.86rem;
+  }
+
+  .preset-btn small {
+    font-size: 0.64rem;
   }
 
   .diagnostics-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  .diagnostic-item {
+    padding: 12px 10px !important;
   }
 
   .api-config-actions {
@@ -2750,28 +3264,28 @@ button, a, select, input {
   }
 
   .chart-controls {
-    gap: 6px;
+    gap: 5px;
   }
 
   .chart-toggle-btn {
-    padding: 6px 12px;
-    font-size: 0.78rem;
+    padding: 6px 8px;
+    font-size: 0.72rem;
   }
 
   #toast-container {
-    left: 10px;
-    right: 10px;
-    bottom: max(10px, var(--sab));
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, var(--sab));
   }
 
   .toast {
     min-width: 0;
     width: 100%;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
   }
 
   .shortcut-card {
-    padding: 18px 14px;
+    padding: 16px 12px;
   }
 }
 

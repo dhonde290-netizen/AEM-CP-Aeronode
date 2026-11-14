@@ -96,7 +96,12 @@ class PredictiveEngine {
       const xs = tf.tensor2d(inputs, [inputs.length, 3]);
       const ys = tf.tensor2d(outputs, [outputs.length, 2]);
 
-      await this.model.fit(xs, ys, { epochs: 40, batchSize: 16, shuffle: true });
+      await this.model.fit(xs, ys, {
+        epochs: 18,
+        batchSize: 32,
+        shuffle: true,
+        yieldEvery: 'epoch'
+      });
       xs.dispose(); ys.dispose();
 
       this.isTrained = true;

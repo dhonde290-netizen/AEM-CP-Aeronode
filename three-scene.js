@@ -9,9 +9,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 0, 14);
 
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    const isMobileDevice = window.innerWidth < 768;
+    const renderer = new THREE.WebGLRenderer({ 
+        canvas: canvas, 
+        alpha: true, 
+        antialias: !isMobileDevice,
+        powerPreference: "high-performance",
+        precision: isMobileDevice ? "mediump" : "highp"
+    });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const initialMaxDPR = isMobileDevice ? 1.25 : (window.innerWidth < 1024 ? 1.5 : 1.75);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialMaxDPR));
 
     if (typeof ScrollTrigger !== "undefined") {
         ScrollTrigger.config({ ignoreMobileResize: true });
@@ -111,6 +119,8 @@ document.addEventListener("DOMContentLoaded", () => {
     fanAssembly.rotation.y = -0.3;
 
     // Device-adaptive responsive sizing & camera framing
+    let tl = null;
+
     function adjustSceneForDevice() {
         const width = window.innerWidth;
         const height = window.innerHeight;
@@ -119,22 +129,25 @@ document.addEventListener("DOMContentLoaded", () => {
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
         renderer.setSize(width, height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        const maxDPR = width < 768 ? 1.25 : (width < 1024 ? 1.5 : 1.75);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDPR));
+
+        const isScrolled = tl && tl.progress() > 0.02;
 
         if (width < 768) {
             // Mobile devices (portrait/narrow)
             camera.position.set(0, 0, 22);
-            fanAssembly.position.set(0, -0.6, 0);
+            if (!isScrolled) fanAssembly.position.set(0, -0.6, 0);
             fanAssembly.scale.set(0.82, 0.82, 0.82);
         } else if (width < 1024) {
             // Tablet & small laptops
             camera.position.set(0, 0, 17);
-            fanAssembly.position.set(1.0, 0, 0);
+            if (!isScrolled) fanAssembly.position.set(1.0, -0.2, 0);
             fanAssembly.scale.set(0.9, 0.9, 0.9);
         } else {
             // Desktop & widescreen
             camera.position.set(0, 0, 14);
-            fanAssembly.position.set(2.5, 0, 0);
+            if (!isScrolled) fanAssembly.position.set(2.5, -0.2, 0);
             fanAssembly.scale.set(1, 1, 1);
         }
     }
@@ -172,7 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- GSAP SCROLLTRIGGER ---
     gsap.registerPlugin(ScrollTrigger);
 
-    const tl = gsap.timeline({
+    tl = gsap.timeline({
         scrollTrigger: {
             trigger: "#scrolly-hero",
             start: "top top",
@@ -181,43 +194,64 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Fade out main title
-    tl.to("#hero-title-overlay", { opacity: 0, scale: 0.9, duration: 1 }, 0);
+    // 1. Initial Transition: Fade out hero title overlay, center fan, and align angle
+    tl.to("#hero-title-overlay", { opacity: 0, scale: 0.9, duration: 1.5 }, 0);
+    tl.to(fanAssembly.rotation, { x: 0.1, y: -0.55, duration: 4 }, 0);
+    tl.to(fanAssembly.position, { x: 0, y: -0.2, duration: 4 }, 0); // Move to true center
 
-    // Rotate entire fan system slowly towards camera
-    tl.to(fanAssembly.rotation, { x: 0.1, y: -0.6, duration: 8 }, 0);
-    tl.to(fanAssembly.position, { x: 0, duration: 8 }, 0); // Move to true center
+    // 2. EXPLODE VIEW ANIMATIONS (Phase 1: Spread components smoothly along Z-axis)
+    tl.to(grilleGroup.position, { z: 4.5, duration: 4 }, 1);
+    tl.to(bladeAssembly.position, { z: 2.0, duration: 4 }, 1);
+    tl.to(motor.position, { z: -3.0, duration: 4 }, 1);
+    tl.to(housing.position, { z: -5.0, duration: 4 }, 1);
+    tl.to(esp32.position, { y: -3.5, z: 2, x: -2.5, duration: 4 }, 1);
 
-    // EXPLODE VIEW ANIMATIONS
-    tl.to(grilleGroup.position, { z: 4.5, duration: 6 }, 1);
-    tl.to(bladeAssembly.position, { z: 2.0, duration: 6 }, 1);
-    tl.to(motor.position, { z: -3.0, duration: 6 }, 1);
-    tl.to(housing.position, { z: -5.0, duration: 6 }, 1);
-    tl.to(esp32.position, { y: -3.5, z: 2, x: -2.5, duration: 6 }, 1);
+    // 3. Fade in HTML Labels (Glass cards) sequentially as components separate
+    tl.to("#label-grille", { opacity: 1, y: 0, duration: 1.5 }, 2.0);
+    tl.to("#label-blades", { opacity: 1, y: 0, duration: 1.5 }, 2.5);
+    tl.to("#label-motor", { opacity: 1, y: 0, duration: 1.5 }, 3.0);
+    tl.to("#label-esp32", { opacity: 1, y: 0, duration: 1.5 }, 3.5);
+    tl.to("#label-housing", { opacity: 1, y: 0, duration: 1.5 }, 4.0);
 
-    // Fade in HTML Labels (Glass cards)
-    tl.to("#label-grille", { opacity: 1, y: 0, duration: 2 }, 3);
-    tl.to("#label-blades", { opacity: 1, y: 0, duration: 2 }, 4);
-    tl.to("#label-motor", { opacity: 1, y: 0, duration: 2 }, 5);
-    tl.to("#label-esp32", { opacity: 1, y: 0, duration: 2 }, 6);
-    tl.to("#label-housing", { opacity: 1, y: 0, duration: 2 }, 7);
+    // 4. EXHIBITION PLATEAU (t = 5 to 9.5)
+    // The exploded fan stays fully separated, clearly visible on screen!
+    // A subtle rotation adds dynamic depth while the user inspects it
+    tl.to(fanAssembly.rotation, { y: -0.85, duration: 4.5 }, 5);
 
-    // Snap back together cleanly at the very end of scroll (Reintegration)
-    tl.to(grilleGroup.position, { z: 1.0, duration: 3, ease: "power2.inOut" }, 8);
-    tl.to(bladeAssembly.position, { z: 0, duration: 3, ease: "power2.inOut" }, 8);
-    tl.to(motor.position, { z: -1.2, duration: 3, ease: "power2.inOut" }, 8);
-    tl.to(housing.position, { z: -0.5, duration: 3, ease: "power2.inOut" }, 8);
-    tl.to(esp32.position, { y: -4.5, z: -1.0, x: 0, duration: 3, ease: "power2.inOut" }, 8);
-    
-    // Fade out labels
-    tl.to(".floating-label", { opacity: 0, duration: 1 }, 8);
+    // 5. Fade out labels smoothly before reassembly
+    tl.to(".floating-label", { opacity: 0, y: -10, duration: 1.0 }, 9.5);
+
+    // 6. Snap back together cleanly at the end of scroll (Reintegration)
+    tl.to(grilleGroup.position, { z: 1.0, duration: 3, ease: "power2.inOut" }, 10.5);
+    tl.to(bladeAssembly.position, { z: 0, duration: 3, ease: "power2.inOut" }, 10.5);
+    tl.to(motor.position, { z: -1.2, duration: 3, ease: "power2.inOut" }, 10.5);
+    tl.to(housing.position, { z: -0.5, duration: 3, ease: "power2.inOut" }, 10.5);
+    tl.to(esp32.position, { y: -4.5, z: -1.0, x: 0, duration: 3, ease: "power2.inOut" }, 10.5);
+    tl.to(fanAssembly.rotation, { x: 0.2, y: -0.3, duration: 3, ease: "power2.inOut" }, 10.5);
 
     // --- RENDER LOOP & DATA BINDING ---
     let currentRotationSpeed = 0; // Starts strictly at 0
     window.aeronodeFanSpeed = 0; // Global export for script.js
 
+    // Offscreen culling: only render when the 3D hero is actually visible in the viewport
+    let isHeroVisible = true;
+    if ("IntersectionObserver" in window) {
+        const heroContainer = document.getElementById("scrolly-hero");
+        if (heroContainer) {
+            const heroObserver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    isHeroVisible = entry.isIntersecting;
+                });
+            }, { rootMargin: "100px 0px 100px 0px", threshold: 0 });
+            heroObserver.observe(heroContainer);
+        }
+    }
+
     function animate() {
         requestAnimationFrame(animate);
+
+        // Pause rendering when tab is hidden or 3D hero is out of view (saves massive GPU/battery on phones)
+        if (!isHeroVisible || document.hidden) return;
 
         // Smooth speed interpolation
         currentRotationSpeed += (window.aeronodeFanSpeed - currentRotationSpeed) * 0.05;

@@ -909,12 +909,27 @@ function bindNavigation() {
   });
 }
 
+let revealObserver = null;
+
 function scrollReveal() {
-  document.querySelectorAll(".reveal").forEach((reveal) => {
-    const rect = reveal.getBoundingClientRect();
-    const visible = rect.top < window.innerHeight - 80 && rect.bottom > 60;
-    reveal.classList.toggle("active", visible);
-  });
+  if ("IntersectionObserver" in window) {
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("active");
+          }
+        });
+      }, { rootMargin: "0px 0px -50px 0px", threshold: 0.05 });
+      document.querySelectorAll(".reveal").forEach((reveal) => revealObserver.observe(reveal));
+    }
+  } else {
+    document.querySelectorAll(".reveal").forEach((reveal) => {
+      const rect = reveal.getBoundingClientRect();
+      const visible = rect.top < window.innerHeight - 80 && rect.bottom > 60;
+      reveal.classList.toggle("active", visible);
+    });
+  }
 }
 
 function syncSectionHighlight() {
@@ -1852,10 +1867,16 @@ async function initialize() {
   
   const splash = qs("login-splash");
   if (splash) {
-    setTimeout(() => {
+    const dismissSplash = () => {
+      if (splash.dataset.dismissed) return;
+      splash.dataset.dismissed = "true";
       splash.classList.add("fade-out");
-      setTimeout(() => splash.remove(), 800);
-    }, 2800);
+      setTimeout(() => splash.remove(), 600);
+    };
+    setTimeout(dismissSplash, 750);
+    splash.addEventListener("click", dismissSplash, { once: true });
+    window.addEventListener("touchstart", dismissSplash, { passive: true, once: true });
+    window.addEventListener("scroll", dismissSplash, { passive: true, once: true });
   }
 
   setActivePreset("custom");
@@ -1867,21 +1888,31 @@ async function initialize() {
   scrollReveal();
   syncSectionHighlight();
 
+  let scrollTicking = false;
   window.addEventListener("scroll", () => {
-    scrollReveal();
-    syncSectionHighlight();
-  });
-
-  window.addEventListener("resize", () => {
-    // Dynamically adjust Chart.js aspect ratio on breakpoint crossing
-    if (chart) {
-      const newAspect = window.innerWidth < 640 ? 1.4 : 2.4;
-      if (chart.options.aspectRatio !== newAspect) {
-        chart.options.aspectRatio = newAspect;
-        chart.resize();
-      }
+    if (!scrollTicking) {
+      window.requestAnimationFrame(() => {
+        syncSectionHighlight();
+        scrollTicking = false;
+      });
+      scrollTicking = true;
     }
-  });
+  }, { passive: true });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      // Dynamically adjust Chart.js aspect ratio on breakpoint crossing
+      if (chart) {
+        const newAspect = window.innerWidth < 640 ? 1.4 : 2.4;
+        if (chart.options.aspectRatio !== newAspect) {
+          chart.options.aspectRatio = newAspect;
+          chart.resize();
+        }
+      }
+    }, 120);
+  }, { passive: true });
 
   if (!auditLogs.length) {
     addLog("Dashboard initialized. Live telemetry session started.", "success", true);

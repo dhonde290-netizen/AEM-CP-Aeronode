@@ -121,31 +121,47 @@ const AudioEngine = {
     clickOsc.stop(this.ctx.currentTime + 0.05);
   },
   
+  _lastSpeed: -1,
+  _lastMuted: false,
+
   updateFanLoop() {
     requestAnimationFrame(() => this.updateFanLoop());
-    if (!this.initialized) return;
+    if (!this.initialized || document.hidden) return;
     
-    // Pull the active dynamic float tied to the Three.js render loop (0.0 to 0.5)
-    let currentSpeed = window.aeronodeFanSpeed || 0;
-    
-    // Normalize to 0.0 -> 1.0 (0% output to 100% output)
+    // Pull active dynamic float tied to Three.js render loop (0.0 to 0.5)
+    const currentSpeed = window.aeronodeFanSpeed || 0;
     const normalizedSpeed = Math.min(Math.max(currentSpeed / 0.5, 0), 1);
     
-    // Audio physics mapping (Airflow simulation)
-    // Filter opens from a muffled 150Hz rumble to an aggressive 1800Hz air rush
-    const targetCutoff = 150 + (normalizedSpeed * 1650); 
-    const targetVol = this.fanMuted ? 0 : (normalizedSpeed * 0.85); // Volume scales heavily with fan output
+    // Only update AudioContext nodes if speed or mute state actually changed (saves CPU cycles)
+    if (Math.abs(normalizedSpeed - this._lastSpeed) < 0.005 && this.fanMuted === this._lastMuted) {
+      return;
+    }
+    this._lastSpeed = normalizedSpeed;
+    this._lastMuted = this.fanMuted;
     
-    // Smooth interpolations (Anti-popping)
-    if (this.fanFilter && this.fanGain) {
-        this.fanFilter.frequency.setTargetAtTime(targetCutoff, this.ctx.currentTime, 0.15);
-        this.fanGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.15);
+    // Audio physics mapping (Airflow simulation)
+    const targetCutoff = 150 + (normalizedSpeed * 1650); 
+    const targetVol = this.fanMuted ? 0 : (normalizedSpeed * 0.85);
+    
+    if (this.fanFilter && this.fanGain && this.ctx) {
+      this.fanFilter.frequency.setTargetAtTime(targetCutoff, this.ctx.currentTime, 0.15);
+      this.fanGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.15);
     }
   }
 };
 
+// Auto-suspend Web Audio when tab is hidden/backgrounded to save battery on mobile
+document.addEventListener("visibilitychange", () => {
+  if (!AudioEngine.ctx) return;
+  if (document.hidden && AudioEngine.ctx.state === "running") {
+    AudioEngine.ctx.suspend().catch(() => {});
+  } else if (!document.hidden && AudioEngine.ctx.state === "suspended") {
+    AudioEngine.ctx.resume().catch(() => {});
+  }
+}, { passive: true });
+
 // Browsers restrict audio playing before a user interaction.
-// We silently mount it natively into the DOM on the very first touch or click anywhere on the page.
+// Silently mount it natively on the very first touch or click anywhere on the page.
 const triggerInit = () => { AudioEngine.init(); };
 ['click', 'touchstart', 'pointerdown'].forEach(evt => {
     document.addEventListener(evt, triggerInit, { once: true, passive: true });
